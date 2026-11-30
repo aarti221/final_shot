@@ -1,7 +1,2 @@
-// Root project build file
-allprojects {
-    repositories {
-        google()
-        mavenCentral()
-    }
-}
+// Root project build file — repositories managed in settings.gradle.kts
+allprojects { }
