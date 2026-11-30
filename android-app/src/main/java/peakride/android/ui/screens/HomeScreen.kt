@@ -20,7 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import peakride.core.capabilities.DevicePerformanceProfile
-import peakride.engine.adaptive.AdaptiveEngineAdapter
+import peakride.android.engine.AdaptiveEngineAdapter
 import peakride.android.ui.nav.NavDestination
 import peakride.android.ui.theme.PeakGlassSurface
 import peakride.android.ui.theme.PeakTokens
