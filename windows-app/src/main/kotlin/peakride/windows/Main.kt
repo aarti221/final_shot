@@ -1,7 +1,9 @@
 package peakride.windows
 
-import peakride.core.common.Version
+import peakride.windows.engine.WindowsAdaptiveEngine
 
 fun main() {
-    println("PeakRide Windows ${Version.NAME} — shared core ready; desktop UI in Phase 21.")
+    val engine = WindowsAdaptiveEngine()
+    val decision = engine.decide()
+    println("PeakRide Windows — State: ${decision.state}, Bottleneck: ${decision.bottleneck} (confidence ${decision.actions.size} actions)")
 }
