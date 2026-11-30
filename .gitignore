@@ -1,7 +1,6 @@
 .gradle/
 **/build/
 !gradle/wrapper/
-local-settings.gradle.kts
 *.lock
 *.lck
 *.part
