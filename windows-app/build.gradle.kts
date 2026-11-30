@@ -3,8 +3,6 @@ plugins {
     application
 }
 
-repositories { mavenCentral() }
-
 dependencies { implementation(project(":core-common")) }
 
 application { mainClass.set("peakride.windows.MainKt") }
