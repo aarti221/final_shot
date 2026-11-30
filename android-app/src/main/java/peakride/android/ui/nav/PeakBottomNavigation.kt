@@ -1,0 +1,110 @@
+package peakride.android.ui.nav
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.unit.dp
+import peakride.android.ui.theme.PeakGlassSurface
+import peakride.android.ui.theme.PeakTokens
+import peakride.android.ui.theme.PeakTokens.Color
+
+@Composable
+fun PeakBottomNavigation(
+    items: List<NavDestination>,
+    selected: Int,
+    onDestinationSelected: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+            .background(Color.BackgroundDark)
+            .border(1.dp, Color.GlassBorder, shape = PeakTokens.Shape.CornerFull)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            items.forEachIndexed { index, item ->
+                NavItem(
+                    item = item,
+                    selected = selected == index,
+                    onClick = { onDestinationSelected(index) }
+                )
+            }
+            SettingsGear()
+        }
+    }
+}
+
+@Composable
+private fun NavItem(item: NavDestination, selected: Boolean, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier.clickable { onClick() },
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            imageVector = androidx.compose.material.icons.Icons.Filled.Circle,
+            contentDescription = item.label,
+            tint = if (selected) Color.AccentPrimary else Color.TextMuted,
+            modifier = androidx.compose.ui.Modifier.size(20.dp)
+        )
+        Text(
+            text = item.label,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontSize = PeakTokens.Type.Caption,
+                color = if (selected) Color.TextPrimary else Color.TextMuted
+            )
+        )
+    }
+}
+
+@Composable
+private fun SettingsGear() {
+    IconButton(onClick = { /* open settings */ }) {
+        Icon(
+            imageVector = androidx.compose.material.icons.Icons.Default.Settings,
+            contentDescription = "Settings",
+            modifier = Modifier.size(24.dp)
+        )
+    }
+}
+
+enum class NavDestination(val label: String) {
+    HOME("HOME"), GAMES("GAMES"), PERFORMANCE("PERFORMANCE"), REPORTS("REPORTS")
+}
+
+@Composable
+fun PeakNavigationShell(
+    modifier: Modifier = Modifier,
+    content: @Composable (NavDestination) -> Unit
+) {
+    val selected by rememberSaveable { mutableStateOf(NavDestination.HOME.ordinal) }
+    Column(modifier = modifier) {
+        content(NavDestination.values()[selected])
+        PeakBottomNavigation(
+            items = NavDestination.values().toList(),
+            selected = selected,
+            onDestinationSelected = { selected = it },
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
+    }
+}
