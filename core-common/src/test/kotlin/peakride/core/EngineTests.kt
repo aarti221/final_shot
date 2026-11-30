@@ -75,3 +75,22 @@ class EngineTests {
         assertTrue(d.actions.none { it.contains("unsafe") })
     }
 }
+
+class ExtraTests {
+    @Test fun `network not confused with rendering`() {
+        assertEquals(peakride.core.network.NetworkCause.NETWORK, peakride.core.network.NetworkEngine.cause(200.0, null, null, true))
+        assertEquals(peakride.core.network.NetworkCause.RENDERING, peakride.core.network.NetworkEngine.cause(10.0, 1.0, 0.0, false))
+    }
+    @Test fun `gaming reduces UI effects`() {
+        val b = peakride.core.uiquality.VisualQualityEngine.budget(peakride.core.uiquality.QualityTier.HIGH, 120f, false, gameActive = true, false, false, false)
+        assertTrue(b.particleDensity <= 0.25f); assertEquals(0, b.backgroundFps)
+    }
+    @Test fun `low UI fps reduces effects`() {
+        val b = peakride.core.uiquality.VisualQualityEngine.budget(peakride.core.uiquality.QualityTier.HIGH, 30f, false, false, false, false, false)
+        assertTrue(b.particleDensity < 1f)
+    }
+    @Test fun `reduced motion and transparency honored`() {
+        val b = peakride.core.uiquality.VisualQualityEngine.budget(peakride.core.uiquality.QualityTier.HIGH, 120f, false, false, reducedMotion = true, reducedTransparency = true, batteryLow = false)
+        assertEquals(0f, b.particleDensity); assertTrue(b.blurQuality < 1f)
+    }
+}
