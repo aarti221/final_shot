@@ -12,12 +12,39 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.DrawScope
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
-import peakride.android.ui.theme.PeakTokens
-import peakride.android.ui.theme.PeakTokens.Color
+import peakride.android.ui.tokens.PeakTokens
+import peakride.android.ui.tokens.PeakTokens.Color
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Circle
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 
 /** Glass line chart for FPS/frame-time/timeline. Honest empty state. */
 @Composable
@@ -33,7 +60,7 @@ fun PeakChart(
             .height(200.dp)
             .padding(16.dp)
             .background(Color.SurfaceBright)
-            .border(1.dp, Color.GlassBorder, shape = PeakTokens.Shape.CornerMd)
+            .border(1.dp, Color.GlassBorder, shape = RoundedCornerShape(PeakTokens.Shape.CornerMd))
     ) {
         Text(text = title, style = MaterialTheme.typography.bodySmall.copy(color = Color.TextMuted))
         if (points.isEmpty()) {
@@ -53,8 +80,8 @@ fun PeakChart(
                     val y = h - (points[i] / max) * h
                     drawLine(
                         color = color,
-                        start = androidx.compose.ui.offset.Offset(prevX, prevY),
-                        end = androidx.compose.ui.offset.Offset(x, y),
+                        start = Offset(prevX, prevY),
+                        end = Offset(x, y),
                         strokeWidth = 2f,
                         cap = StrokeCap.Round
                     )
@@ -66,7 +93,7 @@ fun PeakChart(
                     val y = h - (points[i] / max) * h
                     drawCircle(
                         color = color,
-                        center = androidx.compose.ui.offset.Offset(x, y),
+                        center = Offset(x, y),
                         radius = 3f
                     )
                 }
