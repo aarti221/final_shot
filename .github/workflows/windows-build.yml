@@ -7,6 +7,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { java-version: '21', distribution: 'temurin', cache: gradle }
-      - run: ./gradlew :windows-app:test :windows-app:installDist --no-daemon
+      - run: ./gradlew :windows-app:test :windows-app:installDist --no-daemon -c settings-windows.gradle.kts
       - uses: actions/upload-artifact@v4
         with: { name: peakride-windows, path: windows-app/build/install/ }

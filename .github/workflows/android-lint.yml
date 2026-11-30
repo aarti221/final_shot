@@ -6,6 +6,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: { java-version: '21', distribution: 'temurin', cache: gradle }
+      - uses: android-actions/setup-android@v3
+        with: { java-version: '17', distribution: 'temurin', cache: gradle }
       - run: chmod +x gradlew
       - run: ./gradlew :android-app:lint --no-daemon
