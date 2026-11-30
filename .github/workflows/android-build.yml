@@ -23,7 +23,7 @@ jobs:
         run: chmod +x gradlew
       
       - name: Build with Gradle
-        run: ./gradlew :core-common:jvmTest --no-daemon
+        run: ./gradlew :core-common:test --no-daemon
       
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4

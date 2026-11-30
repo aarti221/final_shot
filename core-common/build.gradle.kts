@@ -1,5 +1,5 @@
 plugins {
-    kotlin("multiplatform") version "1.9.23"
+    kotlin("jvm") version "1.8.22"
 }
 
 repositories {
@@ -7,24 +7,17 @@ repositories {
     mavenCentral()
 }
 
-kotlin {
-    jvm()
-    android()
-    sourceSets {
-        val commonMain by getting {
-            dependencies {
-                // shared dependencies
-            }
-        }
-        val androidMain by getting {
-            dependencies {
-                // Android-specific dependencies
-            }
-        }
-        val desktopMain by getting {
-            dependencies {
-                // Desktop-specific dependencies
-            }
-        }
+dependencies {
+    testImplementation(kotlin("test"))
+}
+
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    kotlinOptions {
+        jvmTarget = "17"
     }
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    sourceCompatibility = "17"
+    targetCompatibility = "17"
 }
