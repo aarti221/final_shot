@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import peakride.core.capabilities.DevicePerformanceProfile
-import peakride.core.entitlement.CapabilityState
 import peakride.engine.adaptive.AdaptiveEngineAdapter
 import peakride.android.ui.nav.NavDestination
 import peakride.android.ui.theme.PeakGlassSurface
@@ -42,7 +41,8 @@ fun HomeScreen(
             Text("PEAKRIDE", style = MaterialTheme.typography.headlineMedium.copy(
                 fontSize = PeakTokens.Type.Headline, color = Color.AccentPrimary, fontWeight = FontWeight.ExtraBold
             ))
-            Text("● Adaptive Active", style = MaterialTheme.typography.bodySmall.copy(
+            val state = if (engine != null) "● Adaptive Active" else "● Adaptive Standby"
+            Text(state, style = MaterialTheme.typography.bodySmall.copy(
                 color = Color.Success
             ))
         }
