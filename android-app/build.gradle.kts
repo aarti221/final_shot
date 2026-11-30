@@ -32,7 +32,7 @@ android {
     }
 
     buildFeatures {
-        compose true
+        compose = true
     }
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.8"
