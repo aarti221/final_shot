@@ -46,7 +46,6 @@ fun PeakChart(
                 val h = size.height
                 val max = points.maxOrNull() ?: 1f
                 val step = w / (points.size - 1).coerceAtLeast(1)
-                // draw line
                 var prevX = 0f
                 var prevY = h - (points[0] / max) * h
                 for (i in 1 until points.size) {
@@ -62,7 +61,6 @@ fun PeakChart(
                     prevX = x
                     prevY = y
                 }
-                // dots
                 for (i in points.indices) {
                     val x = i * step
                     val y = h - (points[i] / max) * h
@@ -76,7 +74,3 @@ fun PeakChart(
         }
     }
 }
-
-/** Border helper used by Chart surface. */
-private fun Modifier.border(width: androidx.compose.ui.unit.Dp, color: Color, shape: androidx.compose.ui.unit.Dp): Modifier =
-    androidx.compose.foundation.border(width, color, shape)
