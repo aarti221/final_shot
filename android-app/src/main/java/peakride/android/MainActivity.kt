@@ -19,9 +19,14 @@ import peakride.android.engine.AdaptiveEngineAdapter
 import peakride.android.ui.nav.NavDestination
 import peakride.android.ui.nav.PeakBottomNavigation
 import peakride.android.ui.nav.PeakNavigationShell
+import peakride.android.ui.screens.FullSessionReport
+import peakride.android.ui.screens.GamesScreen
 import peakride.android.ui.screens.HomeScreen
 import peakride.android.ui.screens.OnboardingScreen
-import peakride.android.ui.screens.settings.SettingsHub
+import peakride.android.ui.screens.PermissionCenter
+import peakride.android.ui.screens.PerformanceScreen
+import peakride.android.ui.screens.RedeemCouponScreen
+import peakride.android.ui.screens.ReportsScreen
 import peakride.android.ui.theme.PeakTheme
 import peakride.core.capabilities.DevicePerformanceProfile
 
@@ -53,7 +58,10 @@ class MainActivity : ComponentActivity() {
                             }
                         )
                         SettingsButton(onSettingsClick = { route = "settings" })
-                        if (route == "settings") SettingsHub()
+                        when (route) {
+                            "settings" -> PermissionCenter()
+                            "redeem" -> RedeemCouponScreen()
+                        }
                     }
                 }
             }
@@ -70,28 +78,4 @@ private fun SettingsButton(onSettingsClick: () -> Unit) {
             modifier = Modifier.size(24.dp)
         )
     }
-}
-
-@Composable
-private fun GamesScreen() {
-    Text(
-        text = "GAMES\nAuto-detect games · Library · Profiles",
-        style = MaterialTheme.typography.bodyMedium
-    )
-}
-
-@Composable
-private fun PerformanceScreen() {
-    Text(
-        text = "PERFORMANCE\nLIVE · SESSION · DEVICE",
-        style = MaterialTheme.typography.bodyMedium
-    )
-}
-
-@Composable
-private fun ReportsScreen() {
-    Text(
-        text = "REPORTS\nHistorical sessions · Full report",
-        style = MaterialTheme.typography.bodyMedium
-    )
 }
