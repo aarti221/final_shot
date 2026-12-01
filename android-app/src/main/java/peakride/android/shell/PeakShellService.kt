@@ -21,10 +21,11 @@ class PeakShellService : IPeakShell.Stub() {
                 else -> return encode(-1, "", "Unsupported diagnostic")
             }
             val process = Runtime.getRuntime().exec(command)
-            val exited = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                process.waitFor(EXEC_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            val exited: Boolean
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                exited = process.waitFor(EXEC_TIMEOUT_MS, TimeUnit.MILLISECONDS)
             } else {
-                process.waitFor()
+                exited = process.waitFor()
             }
             if (!exited) {
                 process.destroyForcibly()
