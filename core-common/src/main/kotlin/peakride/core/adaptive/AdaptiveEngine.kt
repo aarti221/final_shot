@@ -18,13 +18,14 @@ object AdaptiveEngine {
         val actions = mutableListOf<String>()
         fun add(id: String, cond: Boolean) { if (cond && capabilitySupported(id)) actions.add(id) }
         when (assessment.bottleneck) {
-            peakride.core.performance.Bottleneck.GPU_BOUND -> { add("display.refresh.lower", !thermalHot); add("gamemode.performance", true) }
-            peakride.core.performance.Bottleneck.CPU_BOUND -> { add("process.priority.foreground", true); add("background.trim", true) }
-            peakride.core.performance.Bottleneck.THERMAL_BOUND -> { add("display.refresh.lower", true); add("background.trim", true) }
-            peakride.core.performance.Bottleneck.RAM_BOUND -> add("background.trim", true)
+            // IDs are capability IDs, not invented operation names. Controllers still must
+            // validate and verify any selected action before applying it.
+            peakride.core.performance.Bottleneck.GPU_BOUND -> add("display.refresh", !thermalHot)
+            peakride.core.performance.Bottleneck.CPU_BOUND -> add("process.priority", true)
+            peakride.core.performance.Bottleneck.THERMAL_BOUND -> add("display.refresh", true)
             else -> {}
         }
-        if (thermalHot) { actions.clear(); add("display.refresh.lower", true); add("background.trim", true) }
-        return Decision(state, assessment.bottleneck, actions, "advisory; applied transactionally with rollback; never overrides hardware safety")
+        if (thermalHot) { actions.clear(); add("display.refresh", true) }
+        return Decision(state, assessment.bottleneck, actions, "candidate capabilities only; an operation must be separately validated and verified before application")
     }
 }

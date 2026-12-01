@@ -21,7 +21,7 @@ object FrameStatsCollector {
 
     fun collect(packageName: String?): FrameStats? {
         if (packageName.isNullOrBlank() || !SAFE_PACKAGE.matches(packageName)) return null
-        val result = ShizukuManager.run("dumpsys gfxinfo $packageName framestats") ?: return null
+        val result = ShizukuManager.readFrameStats(packageName) ?: return null
         if (!result.ok) return null
         return parse(result.stdout)
     }

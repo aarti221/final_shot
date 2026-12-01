@@ -84,8 +84,8 @@ object CapabilityScanner {
         }
         if (rates.isEmpty()) @Suppress("DEPRECATION") rates.add(display.refreshRate)
         val current = @Suppress("DEPRECATION") display.refreshRate
-        val refreshCap = if (rates.size > 1) CapabilityState.SUPPORTED else CapabilityState.LIMITED
-        caps += Capability("display.refresh", "Refresh-rate control", refreshCap, reason = "OEM/API may restrict actual switching; only supported rates offered")
+        caps += Capability("display.refresh", "Refresh-rate selection", CapabilityState.LIMITED,
+            reason = "Supported modes are detected, but this app cannot verify control of another app's display mode")
         // RAM
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val memInfo = ActivityManager.MemoryInfo(); am.getMemoryInfo(memInfo)
@@ -95,8 +95,10 @@ object CapabilityScanner {
             bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW); -1
         } else -1
         // Shizuku/root: honest, no fake
-        caps += Capability("shizuku", "Shizuku", CapabilityState.UNAVAILABLE, reason = "not connected in this build; verify Shizuku service when integrated")
-        caps += Capability("root", "Root", CapabilityState.UNAVAILABLE, reason = "not required; optional and verified separately")
+        val shizukuState = if (peakride.android.shizuku.ShizukuManager.verifyService()) CapabilityState.LIMITED else CapabilityState.UNAVAILABLE
+        caps += Capability("shizuku", "Shizuku", shizukuState, reason = "verified service access is diagnostic-only; no performance controls are enabled")
+        val rootState = peakride.android.root.RootManager.detect()
+        caps += Capability("root", "Root", rootState, reason = "optional root control backend is not implemented")
         // permissions are separate and verified elsewhere
         return DevicePerformanceProfile(
             deviceModel = Build.MODEL ?: "Unavailable",
@@ -110,8 +112,8 @@ object CapabilityScanner {
             supportedRefreshRates = rates.distinct().sorted(),
             currentRefreshRate = current,
             thermalCapability = thermalCap,
-            shizuku = CapabilityState.UNAVAILABLE,
-            root = CapabilityState.UNAVAILABLE,
+            shizuku = shizukuState,
+            root = rootState,
             capabilities = caps
         )
     }

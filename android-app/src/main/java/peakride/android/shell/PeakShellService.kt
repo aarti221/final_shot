@@ -8,9 +8,18 @@ import java.util.concurrent.TimeUnit
  * explicitly supplied by the catalog in the app process.
  */
 class PeakShellService : IPeakShell.Stub() {
-    override fun exec(command: String): String {
+    override fun diagnostic(operation: String, argument: String): String {
         return try {
-            val process = Runtime.getRuntime().exec(arrayOf("sh", "-c", command))
+            // Accept operation identifiers, never command text. Validate again in the privileged
+            // process because Binder is a trust boundary.
+            val command = when (operation) {
+                "gfxinfo" -> {
+                    require(PACKAGE_NAME.matches(argument)) { "Invalid package name" }
+                    arrayOf("dumpsys", "gfxinfo", argument, "framestats")
+                }
+                else -> return encode(-1, "", "Unsupported diagnostic")
+            }
+            val process = Runtime.getRuntime().exec(command)
             val exited = process.waitFor(EXEC_TIMEOUT_MS, TimeUnit.MILLISECONDS)
             if (!exited) {
                 process.destroyForcibly()
@@ -31,5 +40,6 @@ class PeakShellService : IPeakShell.Stub() {
     companion object {
         const val SEP = "\u0000"
         const val EXEC_TIMEOUT_MS = 5000L
+        private val PACKAGE_NAME = Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")
     }
 }

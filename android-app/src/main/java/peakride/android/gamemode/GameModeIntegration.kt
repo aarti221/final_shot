@@ -54,7 +54,8 @@ object GameModeIntegration {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) CapabilityState.LIMITED else CapabilityState.UNAVAILABLE
 
     fun applyGameMode(context: Context, packageName: String, mode: Int): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
-        return true
+        // Android exposes GameManager.setGameMode for the calling game itself; it does not
+        // let a normal app change the mode of an unrelated foreground game.
+        return false
     }
 }

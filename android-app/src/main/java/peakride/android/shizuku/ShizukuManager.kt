@@ -69,18 +69,9 @@ object ShizukuManager {
             capabilityMatrix.clear()
             if (isAvailable) {
                 capabilityMatrix["shizuku"] = CapabilityState.SUPPORTED
-                capabilityMatrix["shell.command"] = CapabilityState.SUPPORTED
-                capabilityMatrix["dumpsys"] = CapabilityState.SUPPORTED
-                capabilityMatrix["settings.read"] = CapabilityState.SUPPORTED
-                // Shell can write global/secure settings; kernel-level knobs are root-only.
-                capabilityMatrix["settings.write"] =
-                    if (isRoot) CapabilityState.SUPPORTED else CapabilityState.LIMITED
-                capabilityMatrix["cpu.governor"] =
-                    if (isRoot) CapabilityState.SUPPORTED else CapabilityState.REQUIRE_ROOT
-                capabilityMatrix["gpu.clock"] =
-                    if (isRoot) CapabilityState.SUPPORTED else CapabilityState.REQUIRE_ROOT
-                capabilityMatrix["thermal.control"] =
-                    if (isRoot) CapabilityState.SUPPORTED else CapabilityState.REQUIRE_ROOT
+                // The only exposed operation is a read-only frame diagnostic. No CPU, GPU,
+                // display, or thermal control is claimed merely because Shizuku is granted.
+                capabilityMatrix["telemetry.gfxinfo"] = CapabilityState.LIMITED
                 bindShell()
             } else {
                 capabilityMatrix["shizuku"] = CapabilityState.UNAVAILABLE
@@ -106,12 +97,13 @@ object ShizukuManager {
     val shellReady: Boolean
         get() = shellBinder?.isBinderAlive == true
 
-    /** Execute a command through the Shizuku user service. Null when unavailable. */
-    fun run(command: String): ShellResult? {
+    /** Run a strictly allowlisted diagnostic. Null when the verified service is unavailable. */
+    fun readFrameStats(packageName: String): ShellResult? {
+        if (!Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+").matches(packageName)) return null
         val binder = shellBinder
         if (!isAvailable || binder == null || !binder.isBinderAlive) return null
         return try {
-            val raw = IPeakShell.Stub.asInterface(binder).exec(command)
+            val raw = IPeakShell.Stub.asInterface(binder).diagnostic("gfxinfo", packageName)
             val parts = raw.split(PeakShellService.SEP, limit = 3)
             ShellResult(
                 parts[0].toIntOrNull() ?: -1,
