@@ -80,9 +80,11 @@ object LivePermissions {
 
     private fun notificationState(context: Context): PermissionState = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         permissionState(context, Manifest.permission.POST_NOTIFICATIONS)
-    } else {
+    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
         val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
         if (mgr.areNotificationsEnabled()) PermissionState.GRANTED else PermissionState.REQUIRES_SETTINGS
+    } else {
+        PermissionState.UNAVAILABLE
     }
 
     private fun accessibilityState(context: Context): PermissionState = try {
