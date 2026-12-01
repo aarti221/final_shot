@@ -1,6 +1,14 @@
 # CHANGELOG
 
 ## Unreleased
+- Add MacroEngine (recording/playback validation) and tests (macro, BlueStacks-style).
+- Wire OptimizationEngine + AdaptiveLoop into Android adaptive adapter (fail-closed apply).
+- Full futuristic UI/UX redesign (AMOLED + cyan/violet, glass depth, no fake data):
+  - New peakride.android.ui.design system: PeakBackground, PeakRideHeader, StatusIndicator/StatusPill, TelemetryCore, LivePerformanceGraph, MetricPod, GameIntelligenceCard, PerformanceAdvisorCard, GameCard, DiagnosticModule.
+  - Redesign Home dashboard: command header, hero TelemetryCore with live dial + scanning + idle READY state, live FPS graph (peak/min), 9 telemetry pods, game intelligence, PeakRide Intelligence advisor, quick actions.
+  - Floating glass bottom navigation.
+  - Redesign Game Library into premium launcher cards; redesign Diagnostics/Performance into system scan + diagnostic modules + honest score.
+  - Lightweight animations; responsive Compose layout; no invented measurements; no removed functionality.
 - Foundation, shared core, entitlement+coupon, Android scanner, docs, CI.
 - Fail-closed root optimization apply path (no fake applied state).
 - Add OptimizationEngine transaction (apply/verify/keep/rollback) and AdaptiveLoop
