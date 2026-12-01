@@ -4,6 +4,7 @@ import peakride.core.adaptive.AdaptiveEngine
 import peakride.core.capabilities.Capability
 import peakride.core.capabilities.DevicePerformanceProfile
 import peakride.core.performance.BottleneckAssessment
+import peakride.core.performance.OptimizationEngine
 import peakride.core.telemetry.TelemetrySnapshot
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -75,4 +76,43 @@ class AdaptiveEngineAdapter(private val profile: DevicePerformanceProfile) {
 
     fun capabilityState(id: String): peakride.core.entitlement.CapabilityState? =
         profile.capabilities.firstOrNull { it.id == id }?.state
+
+    /**
+     * Runs the full adaptive decision -> candidate -> transactional optimize flow for the
+     * current snapshot. Returns the decision; the platform backend apply/rollback hooks live
+     * in the OptimizationEngine and fail closed until a real backend is available.
+     */
+    fun optimize(snapshot: TelemetrySnapshot, gameForeground: Boolean): AdaptiveEngine.Decision {
+        val assessment = BottleneckAnalyzer.analyze(snapshot)
+        val thermalState = peakride.core.thermal.ThermalEngine.classify(
+            snapshot.cpuTempC,
+            snapshot.gpuTempC,
+            snapshot.batteryTempC,
+            snapshot.skinTempC,
+            throttlingHint = false,
+            thermalSeverity = snapshot.thermalSeverity
+        )
+        val thermalHot = thermalState == peakride.core.thermal.ThermalState.HOT ||
+            thermalState == peakride.core.thermal.ThermalState.THERMAL_LIMITING
+        val decision = AdaptiveEngine.decide(
+            assessment = assessment,
+            thermalHot = thermalHot,
+            batteryLow = (snapshot.batteryPercent ?: 100.0) < 20.0,
+            gameForeground = gameForeground,
+            capabilitySupported = { id: String ->
+                profile.capabilities.firstOrNull { it.id == id }?.state == peakride.core.entitlement.CapabilityState.SUPPORTED
+            }
+        )
+        if (decision.actions.isEmpty()) return decision
+        val engine = OptimizationEngine(
+            capabilitySupported = { id: String -> profile.capabilities.firstOrNull { it.id == id }?.state == peakride.core.entitlement.CapabilityState.SUPPORTED },
+            applyOptimization = { _tx -> false },
+            rollbackOptimization = { _tx -> },
+            thermalWorsened = { _tx -> thermalHot },
+            fpsStableBefore = snapshot.fps ?: 0.0,
+            fpsStableAfter = snapshot.fps ?: 0.0
+        )
+        engine.run(decision.actions)
+        return decision
+    }
 }
