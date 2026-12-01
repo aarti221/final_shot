@@ -1,9 +1,9 @@
 package peakride.android.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,31 +12,33 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import peakride.android.ui.design.DiagnosticModule
-import peakride.android.ui.design.PeakBackground
-import peakride.android.ui.design.PeakRideHeader
-import peakride.android.ui.design.PeakStatus
-import peakride.android.ui.design.StatusIndicator
-import peakride.android.ui.design.StatusPill
-import peakride.android.ui.components.PeakChart
 import peakride.android.telemetry.LiveMetrics
+import peakride.android.ui.glass.DeviceStatusStrip
+import peakride.android.ui.glass.EmptyState
+import peakride.android.ui.glass.GlassDepth
+import peakride.android.ui.glass.GlassSection
+import peakride.android.ui.glass.GlassSpec
+import peakride.android.ui.glass.MetricTile
+import peakride.android.ui.glass.PeakGlassSurface
+import peakride.android.ui.glass.PeakGraph
 import peakride.android.ui.tokens.PeakTokens
-import peakride.android.ui.tokens.PeakTokens.Color
-import peakride.core.thermal.ThermalEngine
 import peakride.core.performance.BottleneckAnalyzer
+import peakride.core.thermal.ThermalEngine
 
 /**
- * Futuristic device diagnostics. Only real detected data is shown; everything unavailable
- * stays "Unavailable". No invented measurements, no fake performance score.
+ * Device diagnostics. Values come straight from [LiveMetrics]; anything the platform did not
+ * report stays "Unavailable". No estimated numbers, no synthetic score.
  */
 @Composable
 fun PerformanceScreen(modifier: Modifier = Modifier) {
@@ -45,158 +47,231 @@ fun PerformanceScreen(modifier: Modifier = Modifier) {
         ThermalEngine.classify(null, null, null, null, false, it).name.replace('_', ' ')
     } ?: NA
     val assessment = BottleneckAnalyzer.analyze(t)
+    val hasAnyData = t.cpuUtilPercent != null || t.ramTotalBytes != null || t.batteryPercent != null
 
-    Box(modifier = modifier.fillMaxSize()) {
-        PeakBackground()
-        Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)
-        ) {
-            PeakRideHeader(
-                status = if (t.frameDataAvailable || t.cpuUtilPercent != null) PeakStatus.ACTIVE else PeakStatus.IDLE,
-                statusLabel = if (t.frameDataAvailable || t.cpuUtilPercent != null) "SYSTEM SCAN · LIVE" else "SYSTEM SCAN · IDLE"
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 20.dp)
+    ) {
+        DeviceStatusStrip(
+            items = listOf(
+                "SAMPLING" to if (hasAnyData) "LIVE" else "WAITING",
+                "FRAME DATA" to if (t.frameDataAvailable) "AVAILABLE" else "UNAVAILABLE",
+                "THERMAL" to thermal
             )
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
+        )
 
-            Text(
-                text = "SYSTEM SCAN",
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontSize = PeakTokens.Type.Caption,
-                    color = Color.TextMuted,
-                    letterSpacing = 2.sp
+        Spacer(modifier = Modifier.height(16.dp))
+
+        if (!hasAnyData) {
+            EmptyState(
+                title = "WAITING FOR TELEMETRY",
+                message = "The device has not returned a reading yet. PeakRide samples on a background " +
+                    "thread and publishes only what Android reports — nothing is filled in.",
+                actionLabel = null,
+                onAction = null
+            )
+            return@Column
+        }
+
+        GlassSection(title = "Live resource use", subtitle = "Read from the platform right now") {
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
+                MetricTile(
+                    label = "CPU",
+                    value = t.cpuUtilPercent?.let { String.format(java.util.Locale.ROOT, "%.0f", it) } ?: "—",
+                    unit = if (t.cpuUtilPercent != null) "%" else null,
+                    status = if (t.cpuUtilPercent != null) "Measured" else "Unavailable",
+                    modifier = Modifier.weight(1f)
                 )
-            )
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Sm))
-            StatusPill(
-                status = PeakStatus.ANALYZING,
-                label = "SYSTEM SCAN IN PROGRESS"
-            )
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
-
-            // Empty until a measured session supplies real samples; never pre-filled with fake points.
-            PeakChart(title = "FPS Timeline (measured session)", points = emptyList())
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
-
-            Text(
-                text = "DEVICE PERFORMANCE",
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontSize = PeakTokens.Type.Caption,
-                    color = Color.TextMuted,
-                    letterSpacing = 2.sp
+                MetricTile(
+                    label = "GPU",
+                    value = t.gpuUtilPercent?.let { String.format(java.util.Locale.ROOT, "%.0f", it) } ?: "—",
+                    unit = if (t.gpuUtilPercent != null) "%" else null,
+                    status = if (t.gpuUtilPercent != null) "Measured" else "Unavailable",
+                    modifier = Modifier.weight(1f)
                 )
-            )
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Sm))
-            DiagnosticModule(name = "CPU", value = t.cpuUtilPercent.percent(), status = statusOf(t.cpuUtilPercent != null), modifier = Modifier.fillMaxWidth())
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Sm))
-            DiagnosticModule(name = "GPU", value = t.gpuUtilPercent.percent(), status = statusOf(t.gpuUtilPercent != null), modifier = Modifier.fillMaxWidth())
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Sm))
-            DiagnosticModule(name = "RAM", value = t.ramUsedPercent(), status = statusOf(t.ramTotalBytes != null && t.ramUsedBytes != null), modifier = Modifier.fillMaxWidth())
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Sm))
-            DiagnosticModule(name = "THERMAL", value = thermal, status = statusOf(t.thermalSeverity != null), modifier = Modifier.fillMaxWidth())
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Sm))
-            DiagnosticModule(name = "BATTERY", value = t.batteryPercent.percent(), status = statusOf(t.batteryPercent != null), modifier = Modifier.fillMaxWidth())
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Sm))
-            DiagnosticModule(name = "STORAGE", value = t.storageIoBytesPerSec?.toString() ?: NA, status = statusOf(t.storageIoBytesPerSec != null), modifier = Modifier.fillMaxWidth())
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Sm))
-            DiagnosticModule(name = "DISPLAY", value = t.refreshRateHz.hertz(), status = statusOf(t.refreshRateHz != null), modifier = Modifier.fillMaxWidth())
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Sm))
-            DiagnosticModule(name = "NETWORK", value = t.pingMs.milliseconds(), status = statusOf(t.pingMs != null), modifier = Modifier.fillMaxWidth())
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Sm))
-            DiagnosticModule(name = "CHARGING", value = t.charging?.let { if (it) "Yes" else "No" } ?: NA, status = statusOf(t.charging != null), modifier = Modifier.fillMaxWidth())
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
-
-            // Original rows retained.
-            Text(
-                text = "LIVE · SESSION · DEVICE",
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontSize = PeakTokens.Type.Caption,
-                    color = Color.TextMuted
+            }
+            Spacer(modifier = Modifier.height(9.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
+                MetricTile(
+                    label = "RAM USED",
+                    value = t.ramUsedPercent().removeSuffix("%").let { if (it == NA) "—" else it },
+                    unit = if (t.ramUsedPercent() != NA) "%" else null,
+                    status = if (t.ramUsedPercent() != NA) "Measured" else "Unavailable",
+                    modifier = Modifier.weight(1f)
                 )
+                MetricTile(
+                    label = "STORAGE I/O",
+                    value = t.storageIoBytesPerSec?.let {
+                        String.format(java.util.Locale.ROOT, "%.1f", it / 1024.0 / 1024.0)
+                    } ?: "—",
+                    unit = if (t.storageIoBytesPerSec != null) "MB/s" else null,
+                    status = if (t.storageIoBytesPerSec != null) "Measured" else "Unavailable",
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        GlassSection(title = "Thermals & power", subtitle = "Thermal protection is never disabled") {
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
+                MetricTile(
+                    label = "BATTERY TEMP",
+                    value = t.batteryTempC?.let { String.format(java.util.Locale.ROOT, "%.1f", it) } ?: "—",
+                    unit = if (t.batteryTempC != null) "°C" else null,
+                    modifier = Modifier.weight(1f)
+                )
+                MetricTile(
+                    label = "THERMAL STATE",
+                    value = thermal,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(modifier = Modifier.height(9.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
+                MetricTile(
+                    label = "BATTERY",
+                    value = t.batteryPercent?.let { String.format(java.util.Locale.ROOT, "%.0f", it) } ?: "—",
+                    unit = if (t.batteryPercent != null) "%" else null,
+                    modifier = Modifier.weight(1f)
+                )
+                MetricTile(
+                    label = "CHARGING",
+                    value = t.charging?.let { if (it) "Yes" else "No" } ?: "—",
+                    status = if (t.charging != null) "Measured" else "Unavailable",
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        GlassSection(title = "Frame timing", subtitle = "Requires Shizuku and a detected foreground game") {
+            PeakGraph(
+                points = emptyList(),
+                title = "FPS TIMELINE",
+                emptyMessage = "Frame samples appear while a game is detected in the foreground with Shizuku granted."
             )
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Sm))
-            DeviceRow("CPU", t.cpuUtilPercent.percent())
-            DeviceRow("RAM", t.ramUsedPercent())
-            DeviceRow("Battery", t.batteryPercent.percent())
-            DeviceRow("Battery temp", t.batteryTempC.celsius())
-            DeviceRow("Thermal status", thermal)
-            DeviceRow("Refresh rate", t.refreshRateHz.hertz())
-            DeviceRow("Charging", t.charging?.let { if (it) "Yes" else "No" } ?: NA)
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
-
-            Text("FRAME TIMING", style = MaterialTheme.typography.bodySmall.copy(fontSize = PeakTokens.Type.Caption, color = Color.AccentPrimary))
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Sm))
-            DeviceRow("Average FPS", t.fps.fps())
-            DeviceRow("Frame time", t.frameTimeMs.milliseconds())
-            DeviceRow("1% low frame", t.frameP1LowMs.milliseconds())
-            DeviceRow("0.1% low frame", t.frameP01LowMs.milliseconds())
-            DeviceRow("Stutters", t.frameStutterCount?.toString() ?: NA)
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
-
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
+                MetricTile(
+                    label = "AVERAGE",
+                    value = t.fps?.let { String.format(java.util.Locale.ROOT, "%.1f", it) } ?: "—",
+                    unit = if (t.fps != null) "FPS" else null,
+                    modifier = Modifier.weight(1f)
+                )
+                MetricTile(
+                    label = "FRAME TIME",
+                    value = t.frameTimeMs?.let { String.format(java.util.Locale.ROOT, "%.1f", it) } ?: "—",
+                    unit = if (t.frameTimeMs != null) "ms" else null,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(modifier = Modifier.height(9.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
+                MetricTile(
+                    label = "1% LOW",
+                    value = t.frameP1LowMs?.let { String.format(java.util.Locale.ROOT, "%.1f", it) } ?: "—",
+                    unit = if (t.frameP1LowMs != null) "ms" else null,
+                    modifier = Modifier.weight(1f)
+                )
+                MetricTile(
+                    label = "0.1% LOW",
+                    value = t.frameP01LowMs?.let { String.format(java.util.Locale.ROOT, "%.1f", it) } ?: "—",
+                    unit = if (t.frameP01LowMs != null) "ms" else null,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
             Text(
-                if (t.frameDataAvailable) {
-                    "Frame timing is read from dumpsys gfxinfo via Shizuku while a detected game is in the foreground."
+                text = if (t.frameDataAvailable) {
+                    "Frame timing is read from dumpsys gfxinfo through Shizuku while a detected game is in the foreground."
                 } else {
-                    "Frame timing needs Shizuku permission and a detected foreground game. Without them it stays Unavailable — no estimates are shown."
+                    "Frame timing needs Shizuku permission and a detected foreground game. Without them it stays " +
+                        "Unavailable — PeakRide never estimates frame rates."
                 },
-                style = MaterialTheme.typography.bodySmall.copy(color = Color.TextMuted)
+                color = PeakTokens.Color.TextMuted,
+                fontSize = 10.sp,
+                lineHeight = 15.sp
             )
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
+        }
 
-            // Peak Performance Score: honest; requires real measured data.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color.SurfaceGraphite, RoundedCornerShape(PeakTokens.Shape.CornerMd))
-                    .border(1.dp, Color.GlassBorder, RoundedCornerShape(PeakTokens.Shape.CornerMd))
-                    .padding(16.dp)
+        Spacer(modifier = Modifier.height(18.dp))
+
+        GlassSection(title = "Display & network", subtitle = "Platform-reported link quality") {
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
+                MetricTile(
+                    label = "REFRESH RATE",
+                    value = t.refreshRateHz?.let { String.format(java.util.Locale.ROOT, "%.0f", it) } ?: "—",
+                    unit = if (t.refreshRateHz != null) "Hz" else null,
+                    modifier = Modifier.weight(1f)
+                )
+                MetricTile(
+                    label = "PING",
+                    value = t.pingMs?.let { String.format(java.util.Locale.ROOT, "%.0f", it) } ?: "—",
+                    unit = if (t.pingMs != null) "ms" else null,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        GlassSection(title = "PeakRide intelligence", subtitle = "Bottleneck assessment from current telemetry") {
+            PeakGlassSurface(
+                modifier = Modifier.fillMaxWidth(),
+                spec = GlassSpec(depth = GlassDepth.RAISED, glow = 0.14f, cornerRadius = 16f),
+                shape = RoundedCornerShape(16.dp),
+                contentPadding = PaddingValues(15.dp)
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = "PEAK PERFORMANCE SCORE",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = PeakTokens.Type.Caption,
-                            color = Color.TextMuted,
-                            letterSpacing = 2.sp
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .background(PeakTokens.Color.AccentPrimary, CircleShape)
                         )
-                    )
-                    Spacer(modifier = Modifier.size(8.dp))
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text(
+                            text = assessment.bottleneck.name.replace('_', ' '),
+                            color = PeakTokens.Color.TextPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.weight(1f))
+                        Text(
+                            text = "${assessment.confidencePercent}% CONFIDENCE",
+                            color = PeakTokens.Color.TextMuted,
+                            fontSize = 9.sp,
+                            letterSpacing = 0.8.sp
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = NA,
-                        style = MaterialTheme.typography.titleLarge.copy(color = Color.TextPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
-                    )
-                    Spacer(modifier = Modifier.size(4.dp))
-                    Text(
-                        text = "Score requires measured session data; nothing is estimated.",
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = PeakTokens.Type.Caption, color = Color.TextMuted)
+                        text = if (assessment.evidence.isEmpty()) {
+                            "No single bottleneck dominates the current sample."
+                        } else {
+                            assessment.evidence.joinToString(" · ")
+                        },
+                        color = PeakTokens.Color.TextSecondary,
+                        fontSize = 11.sp,
+                        lineHeight = 16.sp
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
-
-            // Performance advisor summary (real assessment).
-            Text(
-                text = "PEAKRIDE INTELLIGENCE",
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = PeakTokens.Type.Caption, color = Color.TextMuted, letterSpacing = 2.sp)
-            )
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Sm))
-            DeviceRow("Bottleneck", assessment.bottleneck.name.replace('_', ' '))
-            DeviceRow("Confidence", "${assessment.confidencePercent}%")
-            if (assessment.evidence.isNotEmpty()) {
-                DeviceRow("Evidence", assessment.evidence.joinToString(" · "))
-            }
         }
-    }
-}
 
-private fun statusOf(hasData: Boolean): PeakStatus =
-    if (hasData) PeakStatus.ACTIVE else PeakStatus.IDLE
-
-@Composable
-private fun DeviceRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
-    ) {
-        Text(text = label, style = MaterialTheme.typography.bodySmall.copy(color = Color.TextSecondary))
-        Text(text = value, style = MaterialTheme.typography.bodySmall.copy(color = Color.TextPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+        Spacer(modifier = Modifier.height(14.dp))
+        Text(
+            text = "PeakRide never shows a performance score without measured session data, and never " +
+                "disables thermal protection to gain a number.",
+            color = PeakTokens.Color.TextMuted,
+            fontSize = 10.sp,
+            lineHeight = 15.sp
+        )
     }
 }

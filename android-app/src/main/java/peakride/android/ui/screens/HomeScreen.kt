@@ -1,5 +1,6 @@
 package peakride.android.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,39 +10,64 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Thermostat
+import androidx.compose.material.icons.filled.VideogameAsset
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import peakride.android.ui.design.GameIntelligenceCard
-import peakride.android.ui.design.LivePerformanceGraph
-import peakride.android.ui.design.MetricPod
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import peakride.android.engine.AdaptiveEngineAdapter
+import peakride.android.telemetry.LiveMetrics
 import peakride.android.ui.design.PeakBackground
 import peakride.android.ui.design.PeakRideHeader
 import peakride.android.ui.design.PeakStatus
-import peakride.android.ui.design.PerformanceAdvisorCard
-import peakride.android.ui.design.TelemetryCore
-import peakride.android.engine.AdaptiveEngineAdapter
-import peakride.android.telemetry.LiveMetrics
+import peakride.android.ui.design.StatusPill
+import peakride.android.ui.glass.DeviceStatusStrip
+import peakride.android.ui.glass.EmptyState
+import peakride.android.ui.glass.GlassButton
+import peakride.android.ui.glass.GlassButtonState
+import peakride.android.ui.glass.GlassCard
+import peakride.android.ui.glass.GlassDepth
+import peakride.android.ui.glass.GlassSection
+import peakride.android.ui.glass.GlassSpec
+import peakride.android.ui.glass.LocalGlassConfig
+import peakride.android.ui.glass.MetricTile
+import peakride.android.ui.glass.PeakCore
+import peakride.android.ui.glass.PeakGraph
+import peakride.android.ui.glass.PeakGlassSurface
 import peakride.android.ui.nav.NavDestination
 import peakride.android.ui.tokens.PeakTokens
-import peakride.android.ui.tokens.PeakTokens.Color
 import peakride.core.adaptive.AdaptiveEngine
 import peakride.core.adaptive.OperatingState
 import peakride.core.capabilities.DevicePerformanceProfile
 import peakride.core.performance.BottleneckAnalyzer
+import java.util.Locale
 
 /**
- * PeakRide command home: futuristic performance command center built from the shared design
- * system. All values come from real telemetry; unavailable stays unavailable.
+ * PeakRide command centre. Every value is measured telemetry or an honest unavailable state;
+ * the glass styling never invents numbers, and launch feedback reflects the real outcome.
  */
 @Composable
 fun HomeScreen(
@@ -52,146 +78,415 @@ fun HomeScreen(
 ) {
     val telemetry = LiveMetrics.state.value
     val game = LiveMetrics.gameState.value
+    val glass = LocalGlassConfig.current
+
     val assessment = remember(telemetry, game?.targetFps) {
         BottleneckAnalyzer.analyze(telemetry, game?.targetFps?.toDouble() ?: 60.0)
     }
     val decision = engine?.decide(telemetry, gameForeground = game != null)
 
     val fpsHistory = remember { mutableStateListOf<Float>() }
+    val cpuHistory = remember { mutableStateListOf<Float>() }
+    val tempHistory = remember { mutableStateListOf<Float>() }
     SideEffect {
-        val fps = telemetry.fps
-        if (fps != null) {
-            val value = fps.toFloat()
-            if (fpsHistory.isEmpty() || fpsHistory.last() != value) fpsHistory.add(value)
-            while (fpsHistory.size > 180) fpsHistory.removeAt(0)
-        }
+        telemetry.fps?.let { pushSample(fpsHistory, it.toFloat(), 120) }
+        telemetry.cpuUtilPercent?.let { pushSample(cpuHistory, it.toFloat(), 90) }
+        telemetry.batteryTempC?.let { pushSample(tempHistory, it.toFloat(), 90) }
     }
 
     val peakStatus = statusFor(decision, gameForeground = game != null)
-    val statusLabel = if (engine == null) {
-        "Analysis unavailable"
-    } else {
-        "Monitoring · ${decision?.state?.name?.replace('_', ' ') ?: "IDLE"}"
+    val statusLabel = when {
+        engine == null -> "Analysis unavailable"
+        game == null -> "Waiting for game"
+        else -> decision?.state?.name?.replace('_', ' ') ?: "Monitoring"
+    }
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var launchState by remember { mutableStateOf(GlassButtonState.IDLE) }
+    var launchError by remember { mutableStateOf<String?>(null) }
+
+    fun launchGame() {
+        val target = game
+        if (target == null) {
+            launchError = "PeakRide has not detected an active game yet."
+            launchState = GlassButtonState.ERROR
+            return
+        }
+        val intent = context.packageManager.getLaunchIntentForPackage(target.packageOrExecutable)
+        if (intent == null) {
+            launchError = "Android did not expose a launch intent for ${target.name}."
+            launchState = GlassButtonState.ERROR
+            return
+        }
+        launchState = GlassButtonState.LOADING
+        launchError = null
+        scope.launch {
+            delay(420)
+            val ok = runCatching { context.startActivity(intent) }.isSuccess
+            launchState = if (ok) GlassButtonState.SUCCESS else GlassButtonState.ERROR
+            if (!ok) launchError = "Android blocked the launch. Open the app manually or check permissions."
+            delay(1100)
+            launchState = GlassButtonState.IDLE
+        }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
         PeakBackground()
         Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(top = 8.dp, bottom = 104.dp)
         ) {
             PeakRideHeader(
                 status = peakStatus,
-                statusLabel = statusLabel
+                statusLabel = statusLabel,
+                deviceLabel = profile?.deviceModel
             )
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
-            TelemetryCore(
-                telemetry = telemetry,
-                stateLabel = statusLabel,
-                gameActive = game != null,
-                targetFps = game?.targetFps?.toDouble() ?: 60.0
-            )
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
-            LivePerformanceGraph(points = fpsHistory, modifier = Modifier.fillMaxWidth())
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(PeakTokens.Spacing.Md)) {
-                MetricPod(
-                    label = "FPS",
-                    value = telemetry.fps.fps(),
-                    statusLabel = if (telemetry.fps != null) "MEASURED" else "UNAVAILABLE",
-                    statusColor = if (telemetry.fps != null) Color.AccentPrimary else Color.TextMuted,
-                    modifier = Modifier.weight(1f)
-                )
-                MetricPod(
-                    label = "FRAME TIME",
-                    value = telemetry.frameTimeMs.milliseconds(),
-                    statusLabel = if (telemetry.frameTimeMs != null) "MEASURED" else "UNAVAILABLE",
-                    statusColor = if (telemetry.frameTimeMs != null) Color.AccentPrimary else Color.TextMuted,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Md))
-            Row(horizontalArrangement = Arrangement.spacedBy(PeakTokens.Spacing.Md)) {
-                MetricPod(
-                    label = "GPU",
-                    value = telemetry.gpuUtilPercent.percent(),
-                    statusLabel = if (telemetry.gpuUtilPercent != null) "DETECTED" else "UNAVAILABLE",
-                    statusColor = if (telemetry.gpuUtilPercent != null) Color.AccentPrimary else Color.TextMuted,
-                    modifier = Modifier.weight(1f)
-                )
-                MetricPod(
-                    label = "CPU",
-                    value = telemetry.cpuUtilPercent.percent(),
-                    statusLabel = if (telemetry.cpuUtilPercent != null) "DETECTED" else "UNAVAILABLE",
-                    statusColor = if (telemetry.cpuUtilPercent != null) Color.AccentPrimary else Color.TextMuted,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Md))
-            Row(horizontalArrangement = Arrangement.spacedBy(PeakTokens.Spacing.Md)) {
-                MetricPod(
-                    label = "RAM",
-                    value = telemetry.ramUsedPercent(),
-                    statusLabel = if (telemetry.ramTotalBytes != null && telemetry.ramUsedBytes != null) "DETECTED" else "UNAVAILABLE",
-                    statusColor = if (telemetry.ramTotalBytes != null && telemetry.ramUsedBytes != null) Color.AccentPrimary else Color.TextMuted,
-                    modifier = Modifier.weight(1f)
-                )
-                MetricPod(
-                    label = "BATTERY",
-                    value = telemetry.batteryPercent.percent(),
-                    statusLabel = if (telemetry.batteryPercent != null) "DETECTED" else "UNAVAILABLE",
-                    statusColor = if (telemetry.batteryPercent != null) Color.AccentPrimary else Color.TextMuted,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Md))
-            Row(horizontalArrangement = Arrangement.spacedBy(PeakTokens.Spacing.Md)) {
-                MetricPod(
-                    label = "TEMPERATURE",
-                    value = telemetry.batteryTempC.celsius(),
-                    statusLabel = if (telemetry.batteryTempC != null) "MONITORED" else "UNAVAILABLE",
-                    statusColor = if (telemetry.batteryTempC != null) Color.Warning else Color.TextMuted,
-                    modifier = Modifier.weight(1f)
-                )
-                MetricPod(
-                    label = "PING",
-                    value = telemetry.pingMs.milliseconds(),
-                    statusLabel = if (telemetry.pingMs != null) "DETECTED" else "UNAVAILABLE",
-                    statusColor = if (telemetry.pingMs != null) Color.AccentPrimary else Color.TextMuted,
-                    modifier = Modifier.weight(1f)
-                )
-                MetricPod(
-                    label = "REFRESH",
-                    value = telemetry.refreshRateHz.hertz(),
-                    statusLabel = if (telemetry.refreshRateHz != null) "DETECTED" else "UNAVAILABLE",
-                    statusColor = if (telemetry.refreshRateHz != null) Color.AccentPrimary else Color.TextMuted,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            GameIntelligenceCard(
-                game = game,
-                performanceLabel = if (game != null) {
-                    decision?.state?.name?.replace('_', ' ')
-                } else {
-                    null
+            val fpsText = telemetry.fps?.let { String.format(Locale.ROOT, "%.0f", it) } ?: "—"
+            val progress = telemetry.fps?.let {
+                ((it / (game?.targetFps?.toDouble() ?: 60.0)).coerceIn(0.0, 1.0)).toFloat()
+            }
+
+            PeakGlassSurface(
+                modifier = Modifier.fillMaxWidth(),
+                spec = GlassSpec(
+                    material = peakride.android.ui.glass.GlassMaterial.LIQUID,
+                    depth = GlassDepth.HOLOGRAPHIC,
+                    glow = 0.55f,
+                    cornerRadius = 26f
+                ),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        PeakCore(
+                            active = game != null,
+                            value = fpsText,
+                            label = if (game != null) "FPS" else "Standby",
+                            sublabel = game?.name ?: "Waiting for game",
+                            progress = progress,
+                            coreSize = 232.dp,
+                            reducedMotion = glass.reducedMotion,
+                            quality = glass.quality
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    StatusPill(
+                        status = peakStatus,
+                        label = if (game != null) "GAME DETECTED" else "SCANNING FOR GAME"
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    DeviceStatusStrip(
+                        items = listOf(
+                            "Battery" to (telemetry.batteryPercent?.let { "${it.toInt()}%" } ?: "—"),
+                            "Temp" to (telemetry.batteryTempC?.let { String.format(Locale.ROOT, "%.0f°C", it) } ?: "—"),
+                            "Refresh" to (telemetry.refreshRateHz?.let { String.format(Locale.ROOT, "%.0fHz", it) } ?: "—"),
+                            "RAM" to ramSummary(telemetry.ramUsedBytes, telemetry.ramTotalBytes)
+                        )
+                    )
                 }
-            )
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
+            }
 
-            PerformanceAdvisorCard(
-                bottleneck = assessment.bottleneck.name,
-                confidence = assessment.confidencePercent,
-                evidence = assessment.evidence,
-                insufficient = assessment.confidencePercent < 50,
-                onViewDetails = { onNavigate(NavDestination.PERFORMANCE) }
-            )
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            PeakQuickActions(game, onNavigate)
+            PeakGraph(
+                points = fpsHistory,
+                title = "Live performance",
+                unit = "FPS",
+                graphHeight = 120
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            GlassSection(title = "Telemetry", subtitle = "Measured on this device") {
+                MetricTile(
+                    label = "FPS",
+                    value = fpsText,
+                    unit = "FPS",
+                    status = if (telemetry.fps != null) "MEASURED" else "Waiting",
+                    trend = fpsHistory,
+                    icon = Icons.Filled.Speed,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MetricTile(
+                        label = "Frame time",
+                        value = telemetry.frameTimeMs?.let { String.format(Locale.ROOT, "%.1f", it) } ?: "—",
+                        unit = "ms",
+                        status = if (telemetry.frameTimeMs != null) "MEASURED" else "Waiting",
+                        modifier = Modifier.weight(1f)
+                    )
+                    MetricTile(
+                        label = "CPU",
+                        value = telemetry.cpuUtilPercent?.let { String.format(Locale.ROOT, "%.0f", it) } ?: "—",
+                        unit = "%",
+                        status = if (telemetry.cpuUtilPercent != null) "MEASURED" else "Waiting",
+                        trend = cpuHistory,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MetricTile(
+                        label = "RAM",
+                        value = ramPercentValue(telemetry.ramUsedBytes, telemetry.ramTotalBytes),
+                        unit = "%",
+                        status = if (telemetry.ramTotalBytes != null) "MEASURED" else "Waiting",
+                        icon = Icons.Filled.Memory,
+                        modifier = Modifier.weight(1f)
+                    )
+                    MetricTile(
+                        label = "Battery",
+                        value = telemetry.batteryPercent?.let { String.format(Locale.ROOT, "%.0f", it) } ?: "—",
+                        unit = "%",
+                        status = if (telemetry.batteryPercent != null) "MEASURED" else "Waiting",
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MetricTile(
+                        label = "Temp",
+                        value = telemetry.batteryTempC?.let { String.format(Locale.ROOT, "%.0f", it) } ?: "—",
+                        unit = "°C",
+                        status = if (telemetry.batteryTempC != null) "MONITORED" else "Waiting",
+                        trend = tempHistory,
+                        accent = peakride.core.thermal.ThermalEngine.classify(
+                            null, null, null, null, false, telemetry.thermalSeverity
+                        ).let { if (it.name == "HOT" || it.name == "THERMAL_LIMITING") PeakTokens.Color.Warning else PeakTokens.Color.Success },
+                        icon = Icons.Filled.Thermostat,
+                        modifier = Modifier.weight(1f)
+                    )
+                    MetricTile(
+                        label = "Refresh",
+                        value = telemetry.refreshRateHz?.let { String.format(Locale.ROOT, "%.0f", it) } ?: "—",
+                        unit = "Hz",
+                        status = if (telemetry.refreshRateHz != null) "MEASURED" else "Waiting",
+                        modifier = Modifier.weight(1f)
+                    )
+                    MetricTile(
+                        label = "Ping",
+                        value = telemetry.pingMs?.let { String.format(Locale.ROOT, "%.0f", it) } ?: "—",
+                        unit = "ms",
+                        status = if (telemetry.pingMs != null) "MEASURED" else "Waiting",
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            GlassSection(title = "Game intelligence", subtitle = "Detected from system usage access") {
+                if (game == null) {
+                    EmptyState(
+                        title = "NO ACTIVE GAME",
+                        message = "PeakRide is standing by. Launch a supported game to begin intelligent monitoring.",
+                        actionLabel = "Open game library",
+                        onAction = { onNavigate(NavDestination.GAMES) }
+                    )
+                } else {
+                    GamePanel(
+                        name = game.name,
+                        packageName = game.packageOrExecutable,
+                        targetFps = game.targetFps,
+                        averageFps = game.averageFps,
+                        score = game.score,
+                        performanceLabel = decision?.state?.name?.replace('_', ' ')
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            GlassSection(title = "PeakRide intelligence", subtitle = "Derived from measured bottlenecks") {
+                GlassCard(
+                    spec = GlassSpec(depth = GlassDepth.FLOATING, glow = 0.30f),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp)
+                ) {
+                    Text(
+                        text = if (assessment.confidencePercent < 50) "COLLECTING DATA" else assessment.bottleneck.name.replace('_', ' '),
+                        color = if (assessment.confidencePercent < 50) PeakTokens.Color.Warning else PeakTokens.Color.TextPrimary,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = if (assessment.evidence.isEmpty()) {
+                            "Collecting more gameplay data before drawing a conclusion."
+                        } else {
+                            assessment.evidence.joinToString(" · ")
+                        },
+                        color = PeakTokens.Color.TextSecondary,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "CONFIDENCE",
+                            color = PeakTokens.Color.TextMuted,
+                            fontSize = 9.sp,
+                            letterSpacing = 1.6.sp
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text(
+                            text = "${assessment.confidencePercent}%",
+                            color = PeakTokens.Color.AccentPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            GlassSection(title = "Quick actions") {
+                GlassButton(
+                    text = when (launchState) {
+                        GlassButtonState.LOADING -> "LAUNCHING…"
+                        GlassButtonState.SUCCESS -> "GAME LAUNCHED"
+                        GlassButtonState.ERROR -> "LAUNCH FAILED"
+                        else -> "LAUNCH GAME"
+                    },
+                    onClick = { launchGame() },
+                    state = if (game == null && launchState == GlassButtonState.IDLE) GlassButtonState.DISABLED else launchState,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (launchError != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = launchError ?: "",
+                        color = PeakTokens.Color.Warning,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GlassButton(
+                        text = "GAME LIBRARY",
+                        onClick = { onNavigate(NavDestination.GAMES) },
+                        primary = false,
+                        modifier = Modifier.weight(1f)
+                    )
+                    GlassButton(
+                        text = "BOOST",
+                        onClick = { onNavigate(NavDestination.BOOST) },
+                        primary = false,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                GlassButton(
+                    text = "INSIGHTS & REPORTS",
+                    onClick = { onNavigate(NavDestination.INSIGHTS) },
+                    primary = false,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun GamePanel(
+    name: String,
+    packageName: String,
+    targetFps: Int,
+    averageFps: Double?,
+    score: Int?,
+    performanceLabel: String?
+) {
+    GlassCard(
+        spec = GlassSpec(depth = GlassDepth.FLOATING, glow = 0.40f),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.VideogameAsset,
+                    contentDescription = name,
+                    tint = PeakTokens.Color.AccentPrimary,
+                    modifier = Modifier.size(34.dp)
+                )
+            }
+            Spacer(modifier = Modifier.size(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = name,
+                    color = PeakTokens.Color.TextPrimary,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = packageName,
+                    color = PeakTokens.Color.TextMuted,
+                    fontSize = 10.sp
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .background(PeakTokens.Color.AccentPrimary, CircleShape)
+            )
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MiniStat("TARGET", "$targetFps FPS")
+            MiniStat("AVG", averageFps?.let { String.format(Locale.ROOT, "%.0f FPS", it) } ?: "—")
+            MiniStat("SCORE", score?.toString() ?: "—")
+        }
+        if (performanceLabel != null) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = performanceLabel,
+                color = PeakTokens.Color.AccentPrimary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.2.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun MiniStat(label: String, value: String) {
+    Column {
+        Text(label, color = PeakTokens.Color.TextMuted, fontSize = 8.sp, letterSpacing = 1.2.sp)
+        Text(value, color = PeakTokens.Color.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+private fun pushSample(list: MutableList<Float>, value: Float, max: Int) {
+    if (list.isEmpty() || list.last() != value) list.add(value)
+    while (list.size > max) list.removeAt(0)
+}
+
+private fun ramPercentValue(used: Long?, total: Long?): String {
+    if (used == null || total == null || total <= 0L) return "—"
+    return String.format(Locale.ROOT, "%.0f", 100.0 * used / total)
+}
+
+private fun ramSummary(used: Long?, total: Long?): String {
+    if (used == null || total == null || total <= 0L) return "—"
+    val usedGb = used / 1_073_741_824.0
+    val totalGb = total / 1_073_741_824.0
+    return String.format(Locale.ROOT, "%.1f/%.0fGB", usedGb, totalGb)
 }
 
 /** Maps an adaptive operating state onto the design system status indicator. */
@@ -203,33 +498,4 @@ private fun statusFor(decision: AdaptiveEngine.Decision?, gameForeground: Boolea
     decision.state == OperatingState.RESPONSIVE ||
         decision.state == OperatingState.SUSTAINED_PERFORMANCE -> PeakStatus.OPTIMAL
     else -> PeakStatus.ACTIVE
-}
-
-@Composable
-private fun PeakQuickActions(game: peakride.core.games.GameProfile?, onNavigate: (NavDestination) -> Unit) {
-    val context = LocalContext.current
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        QuickAction("Launch Game", game != null, true) {
-            val launch = game?.let { context.packageManager.getLaunchIntentForPackage(it.packageOrExecutable) }
-            if (launch != null) runCatching { context.startActivity(launch) }
-        }
-        QuickAction("Game Library", true, true) { onNavigate(NavDestination.GAMES) }
-        QuickAction("Start Diagnostics", true, true) { onNavigate(NavDestination.PERFORMANCE) }
-        QuickAction("Session History", true, true) { onNavigate(NavDestination.REPORTS) }
-    }
-}
-
-@Composable
-private fun QuickAction(label: String, enabled: Boolean, primary: Boolean, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        colors = if (primary) ButtonDefaults.buttonColors(containerColor = Color.AccentPrimary)
-        else ButtonDefaults.outlinedButtonColors()
-    ) {
-        Text(text = label)
-    }
 }

@@ -3,6 +3,8 @@ package peakride.android.ui.screens.settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -53,9 +55,7 @@ fun GamesSettings(modifier: Modifier = Modifier) {
     var autoload by rememberSetting("games.autoload", true)
     var record by rememberSetting("games.record", true)
     var launchAnim by rememberSetting("games.launchAnim", true)
-    Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
-        Text("GAMES", style = MaterialTheme.typography.headlineSmall.copy(color = Color.AccentPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
-        Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
+    Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
         SettingRow("Auto-detect games", "Package/activity/process detection", autodetect) { autodetect = it }
         SettingRow("Auto-start Adaptive Engine", "Activates on game launch", autostart) { autostart = it }
         SettingRow("Auto-load game profile", "Loads learned profile", autoload) { autoload = it }
@@ -66,14 +66,10 @@ fun GamesSettings(modifier: Modifier = Modifier) {
 
 @Composable
 private fun SettingRow(title: String, desc: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
-    androidx.compose.foundation.layout.Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.bodyMedium.copy(color = Color.TextPrimary))
-            Text(text = desc, style = MaterialTheme.typography.bodySmall.copy(color = Color.TextSecondary))
-        }
-        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChecked)
-    }
+    GlassSettingToggle(
+        title = title,
+        description = desc,
+        checked = checked,
+        onCheckedChange = onChecked
+    )
 }

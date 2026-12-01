@@ -19,14 +19,17 @@ import java.util.concurrent.atomic.AtomicBoolean
 import peakride.android.engine.AdaptiveEngineAdapter
 import peakride.android.permissions.LivePermissions
 import peakride.android.session.SessionRecorder
+import peakride.android.settings.SettingsStore
 import peakride.android.telemetry.LiveMetrics
+import peakride.android.ui.glass.GlassController
+import peakride.android.ui.glass.PeakGlassProvider
 import peakride.android.ui.nav.NavDestination
 import peakride.android.ui.nav.PeakNavigationShell
+import peakride.android.ui.screens.BoostScreen
 import peakride.android.ui.screens.GamesScreen
 import peakride.android.ui.screens.HomeScreen
+import peakride.android.ui.screens.InsightsScreen
 import peakride.android.ui.screens.OnboardingScreen
-import peakride.android.ui.screens.PerformanceScreen
-import peakride.android.ui.screens.ReportsScreen
 import peakride.android.ui.screens.settings.SettingsDestination
 import peakride.android.ui.screens.settings.SettingsHub
 import peakride.android.ui.theme.PeakTheme
@@ -75,61 +78,93 @@ class MainActivity : ComponentActivity() {
         peakride.android.shizuku.ShizukuManager.verifyService()
         metricsHandler.post(metricsTicker)
         setContent {
-            PeakTheme(dark = true) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = Color(0xFF05070A)
-                ) {
-                    val profile = remember { CapabilityScanner.scan(this@MainActivity) }
-                    val engine = remember(profile) { AdaptiveEngineAdapter(profile) }
-                    var route by remember { mutableStateOf("home") }
-                    var selectedSetting by remember { mutableStateOf<String?>(null) }
-                    var selectedTab by rememberSaveable { mutableIntStateOf(NavDestination.HOME.ordinal) }
-                    var showOnboarding by remember { mutableStateOf(false) }
-                    BackHandler(enabled = route != "home" || selectedSetting != null) {
-                        if (selectedSetting != null) selectedSetting = null else route = "home"
-                    }
-                    if (showOnboarding) {
-                        OnboardingScreen(onComplete = { showOnboarding = false })
-                    } else {
-                        when (route) {
-                            "home" -> PeakNavigationShell(
+            val glassController = remember { GlassController(this@MainActivity) }
+            PeakGlassProvider(glassController) {
+                PeakTheme(dark = true) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = Color(0xFF05070A)
+                    ) {
+                        val profile = remember { CapabilityScanner.scan(this@MainActivity) }
+                        val engine = remember(profile) { AdaptiveEngineAdapter(profile) }
+                        var selectedTab by rememberSaveable { mutableIntStateOf(NavDestination.HOME.ordinal) }
+                        var selectedSetting by rememberSaveable { mutableStateOf<String?>(null) }
+                        val onboardingDone = SettingsStore.getBoolean(
+                            this@MainActivity, "onboarding.complete", false
+                        )
+                        var showOnboarding by rememberSaveable { mutableStateOf(!onboardingDone) }
+                        val destination = NavDestination.values()[
+                            selectedTab.coerceIn(NavDestination.values().indices)
+                        ]
+                        BackHandler(enabled = destination != NavDestination.HOME || selectedSetting != null) {
+                            if (selectedSetting != null) {
+                                selectedSetting = null
+                            } else {
+                                selectedTab = NavDestination.HOME.ordinal
+                            }
+                        }
+                        if (showOnboarding) {
+                            OnboardingScreen(
+                                profile = profile,
+                                onComplete = {
+                                    SettingsStore.setBoolean(
+                                        this@MainActivity, "onboarding.complete", true
+                                    )
+                                    showOnboarding = false
+                                }
+                            )
+                        } else {
+                            PeakNavigationShell(
                                 modifier = Modifier.fillMaxSize(),
-                                selected = NavDestination.values()[selectedTab.coerceIn(NavDestination.values().indices)],
-                                onDestinationSelected = { selectedTab = it.ordinal },
-                                onSettingsClick = { route = "settings" },
-                                content = { destination ->
-                                    when (destination) {
+                                selected = destination,
+                                onDestinationSelected = { selected ->
+                                    selectedTab = selected.ordinal
+                                    if (selected != NavDestination.SETTINGS) selectedSetting = null
+                                },
+                                showNavigation = !(destination == NavDestination.SETTINGS && selectedSetting != null),
+                                content = { zone ->
+                                    when (zone) {
                                         NavDestination.HOME -> HomeScreen(
                                             profile = profile,
                                             engine = engine,
-                                            onNavigate = { selectedTab = it.ordinal }
+                                            onNavigate = { target ->
+                                                selectedTab = target.ordinal
+                                                selectedSetting = null
+                                            }
                                         )
                                         NavDestination.GAMES -> GamesScreen()
-                                        NavDestination.PERFORMANCE -> PerformanceScreen()
-                                        NavDestination.REPORTS -> ReportsScreen()
+                                        NavDestination.BOOST -> BoostScreen(
+                                            profile = profile,
+                                            engine = engine,
+                                            onOpenPermissions = {
+                                                selectedTab = NavDestination.SETTINGS.ordinal
+                                                selectedSetting = "Permissions"
+                                            }
+                                        )
+                                        NavDestination.INSIGHTS -> InsightsScreen()
+                                        NavDestination.SETTINGS -> {
+                                            val setting = selectedSetting
+                                            if (setting == null) {
+                                                SettingsHub(onOpenCategory = { selectedSetting = it })
+                                            } else {
+                                                SettingsDestination(
+                                                    title = setting,
+                                                    profile = profile,
+                                                    onBack = { selectedSetting = null },
+                                                    onRedeem = { selectedSetting = "Redeem Coupon" }
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             )
-                            "settings" -> {
-                                val setting = selectedSetting
-                                if (setting == null) {
-                                    SettingsHub(onOpenCategory = { selectedSetting = it })
-                                } else {
-                                    SettingsDestination(
-                                        title = setting,
-                                        profile = profile,
-                                        onBack = { selectedSetting = null },
-                                        onRedeem = { selectedSetting = "Redeem Coupon" }
-                                    )
-                                }
-                            }
                         }
                     }
                 }
             }
         }
     }
+
     override fun onDestroy() {
         metricsHandler.removeCallbacks(metricsTicker)
         telemetryHandler.removeCallbacksAndMessages(null)

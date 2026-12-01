@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -53,9 +55,7 @@ fun AdaptiveEngineSettings(modifier: Modifier = Modifier) {
     var rollback by rememberSetting("adaptiveengine.rollback", true)
     var learning by rememberSetting("adaptiveengine.learning", true)
     var sustainable by rememberSetting("adaptiveengine.sustainable", true)
-    Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
-        Text("ADAPTIVE ENGINE", style = MaterialTheme.typography.headlineSmall.copy(color = Color.AccentPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
-        Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
+    Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
         SettingRow("Adaptive Engine", "Continuous measure→optimize→learn loop", adaptive) { adaptive = it }
         SettingRow("Automatic bottleneck detection", "Detects GPU/CPU/thermal/etc. with confidence", autoOpt) { autoOpt = it }
         SettingRow("Automatic optimization", "Applies safe supported stack transactionally", rollback) { rollback = it }
@@ -67,14 +67,10 @@ fun AdaptiveEngineSettings(modifier: Modifier = Modifier) {
 
 @Composable
 private fun SettingRow(title: String, desc: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.bodyMedium.copy(color = Color.TextPrimary))
-            Text(text = desc, style = MaterialTheme.typography.bodySmall.copy(color = Color.TextSecondary))
-        }
-        Switch(checked = checked, onCheckedChange = onChecked)
-    }
+    GlassSettingToggle(
+        title = title,
+        description = desc,
+        checked = checked,
+        onCheckedChange = onChecked
+    )
 }

@@ -54,7 +54,7 @@ fun PeakCore(
     quality: EffectQuality = EffectQuality.HIGH
 ) {
     val transition = rememberInfiniteTransition(label = "peakCore")
-    val phase by transition.animateFloat(
+    val rawPhase by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -63,6 +63,8 @@ fun PeakCore(
         ),
         label = "peakCorePhase"
     )
+    // Reduced motion or LOW quality freezes the core at its still frame.
+    val phase = if (reducedMotion || quality == EffectQuality.LOW) 0f else rawPhase
     val intensity = if (active) 1f else 0.45f
     val particleCount = when {
         reducedMotion || quality == EffectQuality.LOW -> 0

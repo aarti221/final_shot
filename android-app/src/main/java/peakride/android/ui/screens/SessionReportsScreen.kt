@@ -1,83 +1,163 @@
 package peakride.android.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import peakride.android.ui.tokens.PeakTokens
-import peakride.android.ui.tokens.PeakTokens.Color
-import peakride.core.report.SessionReport
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Circle
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import peakride.android.ui.glass.EmptyState
+import peakride.android.ui.glass.GlassButton
+import peakride.android.ui.glass.GlassDepth
+import peakride.android.ui.glass.GlassSpec
+import peakride.android.ui.glass.PeakGlassSurface
+import peakride.android.ui.tokens.PeakTokens
+import peakride.core.report.SessionReport
+import java.util.Locale
 
+/** Session history. Scores come from measured frame data; unscored sessions say so. */
 @Composable
-fun SessionReportsScreen(modifier: Modifier = Modifier, reports: List<SessionReport> = emptyList(), onOpen: (SessionReport) -> Unit = {}) {
-    Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
-        Text("SESSION REPORTS", style = MaterialTheme.typography.headlineSmall.copy(
-            color = Color.AccentPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
-        ))
-        Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
+fun SessionReportsScreen(
+    modifier: Modifier = Modifier,
+    reports: List<SessionReport> = emptyList(),
+    onOpen: (SessionReport) -> Unit = {}
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
+            .padding(top = 8.dp, bottom = 20.dp)
+    ) {
         if (reports.isEmpty()) {
-            Text("No game sessions yet.", style = MaterialTheme.typography.bodyMedium.copy(color = Color.TextSecondary))
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Md))
-            Text("Launch a game to start collecting performance history.", style = MaterialTheme.typography.bodySmall.copy(color = Color.TextMuted))
+            EmptyState(
+                title = "NO SESSIONS YET",
+                message = "PeakRide records a session report only after a detected game has produced " +
+                    "measured telemetry. Start a game to begin history.",
+                actionLabel = null,
+                onAction = null
+            )
         } else {
             reports.forEach { report ->
-                ReportCard(report, onOpen)
+                SessionReportCard(report = report, onOpen = { onOpen(report) })
+                Spacer(modifier = Modifier.height(10.dp))
             }
         }
     }
 }
 
 @Composable
-private fun ReportCard(report: SessionReport, onOpen: (SessionReport) -> Unit = {}) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
+private fun SessionReportCard(report: SessionReport, onOpen: () -> Unit) {
+    val scored = report.frameDataAvailable && report.performanceScore > 0
+    val scoreColor = when {
+        !scored -> PeakTokens.Color.TextMuted
+        report.performanceScore >= 80 -> PeakTokens.Color.Success
+        report.performanceScore >= 55 -> PeakTokens.Color.Warning
+        else -> PeakTokens.Color.Danger
+    }
+    PeakGlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        spec = GlassSpec(depth = GlassDepth.FLOATING, glow = 0.18f, cornerRadius = 18f),
+        shape = RoundedCornerShape(18.dp),
+        contentPadding = PaddingValues(15.dp),
+        onClick = onOpen
     ) {
-        Column {
-            Text(text = report.gameName ?: "Unknown Game", style = MaterialTheme.typography.bodyMedium.copy(color = Color.TextPrimary))
-            Text(text = "${report.durationMs / 1000 / 60}m · Score ${report.performanceScore}", style = MaterialTheme.typography.bodySmall.copy(color = Color.TextSecondary))
-        }
-        androidx.compose.material3.TextButton(onClick = { onOpen(report) }) {
-            Text(text = "VIEW")
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Filled.Insights,
+                    contentDescription = null,
+                    tint = PeakTokens.Color.AccentPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.size(9.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = report.gameName ?: "Unidentified game",
+                        color = PeakTokens.Color.TextPrimary,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = formatDuration(report.durationMs),
+                        color = PeakTokens.Color.TextMuted,
+                        fontSize = 10.sp
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = if (scored) report.performanceScore.toString() else "—",
+                        color = scoreColor,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        text = if (scored) "SCORE" else "UNSCORED",
+                        color = PeakTokens.Color.TextMuted,
+                        fontSize = 8.sp,
+                        letterSpacing = 1.sp
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SessionStat("AVG", report.averageFps?.let { String.format(Locale.ROOT, "%.0f", it) } ?: "—", "FPS")
+                SessionStat("1% LOW", report.onePercentLow?.let { String.format(Locale.ROOT, "%.0f", it) } ?: "—", "FPS")
+                SessionStat("TEMP", report.peakTempC?.let { String.format(Locale.ROOT, "%.0f", it) } ?: "—", "°C")
+                SessionStat("DROPS", report.majorDrops.toString(), "")
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = report.primaryBottleneck.replace('_', ' '),
+                    color = PeakTokens.Color.TextSecondary,
+                    fontSize = 9.sp,
+                    letterSpacing = 0.8.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                GlassButton(
+                    text = "VIEW",
+                    onClick = onOpen,
+                    primary = false,
+                    modifier = Modifier.fillMaxWidth(0.36f)
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun SessionStat(label: String, value: String, unit: String) {
+    Column {
+        Text(label, color = PeakTokens.Color.TextMuted, fontSize = 8.sp, letterSpacing = 0.8.sp)
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(value, color = PeakTokens.Color.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            if (unit.isNotEmpty() && value != "—") {
+                Text(" $unit", color = PeakTokens.Color.TextMuted, fontSize = 8.sp)
+            }
+        }
+    }
+}
+
+private fun formatDuration(durationMs: Long): String {
+    val totalMinutes = durationMs / 60_000
+    if (totalMinutes < 60) return "$totalMinutes min"
+    return String.format(Locale.ROOT, "%dh %02dm", totalMinutes / 60, totalMinutes % 60)
 }

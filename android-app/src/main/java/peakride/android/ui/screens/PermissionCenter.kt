@@ -4,33 +4,47 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import peakride.android.permissions.LivePermissions
+import peakride.core.permissions.PermissionState
 import peakride.android.shizuku.ShizukuManager
 import peakride.android.telemetry.LiveMetrics
+import peakride.android.ui.glass.GlassButton
+import peakride.android.ui.glass.GlassDepth
+import peakride.android.ui.glass.GlassSection
+import peakride.android.ui.glass.GlassSpec
+import peakride.android.ui.glass.PeakGlassSurface
 import peakride.android.ui.tokens.PeakTokens
-import peakride.android.ui.tokens.PeakTokens.Color
-import peakride.core.permissions.PermissionState
 
 private data class PermissionRow(val key: String, val name: String, val why: String)
 
-private val PermissionRows = listOf(
+private val permissionRows = listOf(
     PermissionRow(LivePermissions.KEY_OVERLAY, "Overlay", "Gaming HUD metrics overlay"),
     PermissionRow(LivePermissions.KEY_USAGE, "Usage Access", "Foreground game detection"),
     PermissionRow(LivePermissions.KEY_NOTIFICATIONS, "Notifications", "Session, thermal and performance alerts"),
@@ -40,95 +54,185 @@ private val PermissionRows = listOf(
     PermissionRow(LivePermissions.KEY_ROOT, "Root", "Advanced controls; optional")
 )
 
+/**
+ * Permissions Center. Every state is read from the system right now; the buttons open the real
+ * Android settings screens, and nothing is displayed as granted until the system reports it.
+ */
 @Composable
 fun PermissionCenter(modifier: Modifier = Modifier) {
     val states = LivePermissions.state.value
     val context = LocalContext.current
+    val shizukuState = states[LivePermissions.KEY_SHIZUKU] ?: PermissionState.UNAVAILABLE
 
-    Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
-        Text(
-            "PERMISSIONS CENTER",
-            style = MaterialTheme.typography.headlineSmall.copy(
-                color = Color.AccentPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
-            )
-        )
-        Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
-        Text(
-            "Each permission is read from the system right now — never assumed.",
-            style = MaterialTheme.typography.bodySmall.copy(color = Color.TextSecondary)
-        )
-        Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
-        val shizukuState = states[LivePermissions.KEY_SHIZUKU] ?: PermissionState.UNAVAILABLE
-        Text(
-            if (ShizukuManager.isAvailable) {
-                "Shizuku granted${if (ShizukuManager.isRoot) " (root)" else " (shell)"}. " +
-                    "Real frame data and safe shell commands are enabled."
-            } else {
-                "Shizuku is optional. Grant it to enable real frame-time telemetry and safe shell commands."
-            },
-            style = MaterialTheme.typography.bodySmall.copy(color = Color.TextSecondary)
-        )
-        if (shizukuState != PermissionState.GRANTED) {
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Sm))
-            Button(onClick = {
-                ShizukuManager.requestPermission()
-                LiveMetrics.onShizukuChanged()
-                LivePermissions.refresh(context)
-            }) { Text("GRANT SHIZUKU") }
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
+            .padding(top = 8.dp, bottom = 20.dp)
+    ) {
+        GlassSection(title = "Shizuku", subtitle = "Optional shell identity · never treated as root") {
+            PeakGlassSurface(
+                modifier = Modifier.fillMaxWidth(),
+                spec = GlassSpec(
+                    depth = GlassDepth.FLOATING,
+                    glow = if (shizukuState == PermissionState.GRANTED) 0.45f else 0.20f,
+                    cornerRadius = 18f
+                ),
+                shape = RoundedCornerShape(18.dp),
+                contentPadding = PaddingValues(16.dp)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(9.dp)
+                                .background(
+                                    if (shizukuState == PermissionState.GRANTED) PeakTokens.Color.Success
+                                    else PeakTokens.Color.Warning,
+                                    CircleShape
+                                )
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text(
+                            text = shizukuState.name.replace('_', ' '),
+                            color = if (shizukuState == PermissionState.GRANTED) PeakTokens.Color.Success else PeakTokens.Color.Warning,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = if (ShizukuManager.isAvailable) {
+                            "Shizuku granted${if (ShizukuManager.isRoot) " (root)" else " (shell)"}. " +
+                                "Real frame data and allowlisted shell actions are enabled."
+                        } else {
+                            "Grant Shizuku to enable real frame-time telemetry and allowlisted shell actions. " +
+                                "PeakRide works without it."
+                        },
+                        color = PeakTokens.Color.TextSecondary,
+                        fontSize = 11.sp,
+                        lineHeight = 16.sp
+                    )
+                    if (shizukuState != PermissionState.GRANTED) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        GlassButton(
+                            text = "GRANT SHIZUKU",
+                            onClick = {
+                                ShizukuManager.requestPermission()
+                                LiveMetrics.onShizukuChanged()
+                                LivePermissions.refresh(context)
+                            },
+                            primary = false,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
         }
-        Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
-        PermissionRows.forEach { row ->
-            val state = states[row.key] ?: PermissionState.NOT_REQUESTED
-            PermissionItem(
-                name = row.name,
-                why = row.why,
-                state = state,
-                canOpenSettings = state != PermissionState.GRANTED &&
-                    state != PermissionState.UNAVAILABLE,
-                onOpenSettings = { openSettingsFor(context, row.key) }
-            )
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        GlassSection(title = "System permissions", subtitle = "Read live from Android · tap to open the real setting") {
+            permissionRows.forEach { row ->
+                val state = states[row.key] ?: PermissionState.NOT_REQUESTED
+                PermissionModule(
+                    name = row.name,
+                    why = row.why,
+                    state = state,
+                    onOpenSettings = { openSettingsFor(context, row.key) }
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
         }
+
         if (states.isEmpty()) {
+            Spacer(modifier = Modifier.height(10.dp))
             Text(
-                "Permission state is still loading.",
-                style = MaterialTheme.typography.bodySmall.copy(color = Color.TextMuted)
+                text = "Permission state is still loading…",
+                color = PeakTokens.Color.TextMuted,
+                fontSize = 11.sp
             )
         }
+
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = "PeakRide never shows a permission as granted unless Android reports it. " +
+                "Unavailable permissions stay unavailable.",
+            color = PeakTokens.Color.TextMuted,
+            fontSize = 10.sp,
+            lineHeight = 15.sp
+        )
     }
 }
 
 @Composable
-private fun PermissionItem(
+private fun PermissionModule(
     name: String,
     why: String,
     state: PermissionState,
-    canOpenSettings: Boolean,
     onOpenSettings: () -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+    val stateColor = when (state) {
+        PermissionState.GRANTED -> PeakTokens.Color.Success
+        PermissionState.DENIED -> PeakTokens.Color.Danger
+        PermissionState.UNAVAILABLE -> PeakTokens.Color.TextMuted
+        else -> PeakTokens.Color.Warning
+    }
+    val canOpen = state != PermissionState.GRANTED && state != PermissionState.UNAVAILABLE
+    PeakGlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        spec = GlassSpec(depth = GlassDepth.RAISED, glow = 0.12f, cornerRadius = 16f),
+        shape = RoundedCornerShape(16.dp),
+        contentPadding = PaddingValues(14.dp),
+        onClick = if (canOpen) onOpenSettings else null
     ) {
-        Column {
-            Text(text = name, style = MaterialTheme.typography.bodyMedium.copy(color = Color.TextPrimary))
-            Text(text = why, style = MaterialTheme.typography.bodySmall.copy(color = Color.TextSecondary))
-        }
-        Row {
-            val stateColor = when (state) {
-                PermissionState.GRANTED -> Color.Success
-                PermissionState.DENIED -> Color.Danger
-                PermissionState.UNAVAILABLE -> Color.TextMuted
-                else -> Color.Warning
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Filled.Lock,
+                    contentDescription = null,
+                    tint = stateColor,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.size(8.dp))
+                Text(
+                    text = name,
+                    color = PeakTokens.Color.TextPrimary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .background(stateColor, CircleShape)
+                )
+                Spacer(modifier = Modifier.size(5.dp))
+                Text(
+                    text = state.name.replace('_', ' '),
+                    color = stateColor,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.7.sp
+                )
             }
+            Spacer(modifier = Modifier.height(5.dp))
             Text(
-                text = state.name,
-                style = MaterialTheme.typography.bodySmall.copy(color = stateColor, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                text = why,
+                color = PeakTokens.Color.TextSecondary,
+                fontSize = 11.sp,
+                lineHeight = 15.sp
             )
-            if (canOpenSettings) {
-                TextButton(onClick = onOpenSettings) {
-                    Text(text = "OPEN SETTINGS")
-                }
+            if (canOpen) {
+                Spacer(modifier = Modifier.height(10.dp))
+                GlassButton(
+                    text = "OPEN SETTINGS",
+                    onClick = onOpenSettings,
+                    primary = false,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
     }

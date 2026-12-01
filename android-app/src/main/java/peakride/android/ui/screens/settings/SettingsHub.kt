@@ -1,118 +1,252 @@
 package peakride.android.ui.screens.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Gamepad
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Thermostat
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import peakride.android.ui.tokens.PeakTokens
-import peakride.android.ui.tokens.PeakTokens.Color
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Circle
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import peakride.android.ui.design.PeakBackground
+import peakride.android.ui.glass.GlassButton
+import peakride.android.ui.glass.GlassDepth
+import peakride.android.ui.glass.GlassMaterial
+import peakride.android.ui.glass.GlassSpec
+import peakride.android.ui.glass.LocalGlassController
+import peakride.android.ui.glass.PeakCore
+import peakride.android.ui.glass.PeakGlassSurface
+import peakride.android.ui.nav.ZoneHeader
+import peakride.android.ui.tokens.PeakTokens
+import java.util.Locale
 
+private data class SettingModule(
+    val key: String,
+    val display: String,
+    val description: String,
+    val icon: ImageVector,
+    val state: String
+)
+
+/**
+ * Settings hub. Each entry is an individual glass module with its own icon, description and
+ * state; nothing is a single-line row and every module opens the real screen behind [key].
+ */
 @Composable
 fun SettingsHub(modifier: Modifier = Modifier, onOpenCategory: (String) -> Unit = {}) {
-    Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Text("SETTINGS", style = MaterialTheme.typography.headlineSmall.copy(
-            fontSize = PeakTokens.Type.Headline, color = Color.AccentPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
-        ))
-        Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
-        val categories = listOf(
-            "Account & Profile" to "Profile, avatar, preferences, redeem coupon",
-            "Device" to "Processor, GPU, RAM, display, battery, diagnostics",
-            "Adaptive Engine" to "Bottleneck detection, optimization, rollback, learning",
-            "Display & Smoothness" to "Refresh rate, frame pacing, animation quality",
-            "Performance" to "CPU/GPU/I-O optimization with capability status",
-            "Thermal & Battery" to "Thermal protection, Cooler Mode, battery-aware",
-            "Memory" to "RAM/zRAM awareness, background workload management",
-            "Games" to "Auto-detect, profiles, launch optimization",
-            "Overlay" to "Gaming HUD metrics, position, opacity, glass style",
-            "Input" to "Controller, keyboard→touch, mouse→touch",
-            "Network" to "Ping, jitter, packet loss, stability alerts",
-            "Call Mode" to "Gaming call handling (opt-in)",
-            "Visual Lab" to "Glass, color, background, particles, motion, HUD",
-            "Permissions" to "Overlay, usage access, notifications, Shizuku, root",
-            "Privacy & Security" to "Local telemetry, crash reports, data export",
-            "Notifications" to "Performance, thermal, session alerts",
-            "Data & Storage" to "Cache, export, delete history, reset",
-            "Advanced" to "Capability matrix, simulation, debug telemetry",
-            "About" to "Version, licenses, privacy, terms, changelog"
-        )
-        for ((title, desc) in categories) {
-            SettingCategoryCard(title = title, description = desc, onClick = { onOpenCategory(title) })
+    val controller = LocalGlassController.current
+    val config = controller?.config
+    val modules = listOf(
+        SettingModule("Account & Profile", "Account & Profile", "Plan, entitlements and coupon redemption", Icons.Filled.Person, "OPEN"),
+        SettingModule("Device", "Device", "Processor, GPU, RAM, display and battery report", Icons.Filled.Smartphone, "OPEN"),
+        SettingModule("Adaptive Engine", "Adaptive Engine", "Bottleneck detection, transactions and rollback", Icons.Filled.Tune, "OPEN"),
+        SettingModule("Display & Smoothness", "Display & Smoothness", "Refresh rate, frame pacing and animation cost", Icons.Filled.Speed, "OPEN"),
+        SettingModule("Performance", "Performance", "CPU, GPU and I/O actions with capability status", Icons.Filled.Bolt, "OPEN"),
+        SettingModule("Thermal & Battery", "Thermal & Battery", "Thermal protection and battery-aware behaviour", Icons.Filled.Thermostat, "OPEN"),
+        SettingModule("Memory", "Memory", "RAM and zRAM awareness, background workload", Icons.Filled.Memory, "OPEN"),
+        SettingModule("Games", "Games", "Detection, profiles and launch optimisation", Icons.Filled.SportsEsports, "OPEN"),
+        SettingModule("Overlay", "Overlay", "In-game HUD metrics, position and opacity", Icons.Filled.Gamepad, "OPEN"),
+        SettingModule("Input", "Input", "Controller, keyboard and mouse mapping", Icons.Filled.Gamepad, "OPEN"),
+        SettingModule("Network", "Network", "Ping, jitter and stability alerts", Icons.Filled.Wifi, "OPEN"),
+        SettingModule("Call Mode", "Call Mode", "Gaming call handling, opt-in only", Icons.Filled.Call, "OPEN"),
+        SettingModule("Visual Lab", "Glass Lab", "Material, density, depth, motion and presets", Icons.Filled.Palette, "OPEN"),
+        SettingModule("Permissions", "Permissions", "Overlay, usage access, notifications, Shizuku, root", Icons.Filled.Security, "REVIEW"),
+        SettingModule("Privacy & Security", "Privacy & Security", "Local telemetry, crash reports and data export", Icons.Filled.Security, "OPEN"),
+        SettingModule("Notifications", "Notifications", "Performance, thermal and session alerts", Icons.Filled.Notifications, "OPEN"),
+        SettingModule("Data & Storage", "Data & Storage", "Cache, export, history and reset", Icons.Filled.Storage, "OPEN"),
+        SettingModule("Advanced", "Advanced", "Capability matrix, simulation, debug telemetry", Icons.Filled.Build, "OPEN"),
+        SettingModule("About", "About", "Version, licences, privacy, terms, changelog", Icons.Filled.Info, "OPEN")
+    )
+
+    Box(modifier = modifier.fillMaxSize()) {
+        PeakBackground()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(top = 10.dp, bottom = 112.dp)
+        ) {
+            ZoneHeader(title = "Settings", subtitle = "Real controls · every module opens a working screen")
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Glass Lab hero.
+            PeakGlassSurface(
+                modifier = Modifier.fillMaxWidth(),
+                spec = GlassSpec(
+                    material = GlassMaterial.LIQUID,
+                    depth = GlassDepth.HOLOGRAPHIC,
+                    glow = 0.45f,
+                    cornerRadius = 24f
+                ),
+                shape = RoundedCornerShape(24.dp),
+                contentPadding = PaddingValues(18.dp)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        PeakCore(
+                            active = true,
+                            value = "${((config?.density ?: 0.55f) * 100f).toInt()}",
+                            label = "GLASS",
+                            sublabel = config?.material?.let {
+                                if (it == GlassMaterial.LIQUID) "Liquid" else "Frosty"
+                            } ?: "Material",
+                            coreSize = 96.dp,
+                            quality = config?.quality ?: peakride.android.ui.glass.EffectQuality.HIGH,
+                            reducedMotion = config?.reducedMotion ?: false
+                        )
+                        Spacer(modifier = Modifier.size(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "GLASS LAB",
+                                color = PeakTokens.Color.TextPrimary,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.6.sp
+                            )
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = "Shape every surface, then keep it across restarts.",
+                                color = PeakTokens.Color.TextSecondary,
+                                fontSize = 11.sp,
+                                lineHeight = 16.sp
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            GlassButton(
+                                text = "OPEN GLASS LAB",
+                                onClick = { onOpenCategory("Visual Lab") },
+                                primary = false,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                modules.forEach { module ->
+                    SettingModuleCard(module = module, onClick = { onOpenCategory(module.key) })
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = "Appearance is stored locally. Nothing on this screen changes a measured value.",
+                color = PeakTokens.Color.TextMuted,
+                fontSize = 10.sp,
+                lineHeight = 15.sp
+            )
         }
     }
 }
 
 @Composable
-private fun SettingCategoryCard(title: String, description: String, onClick: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable(onClick = onClick),
-        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = Color.SurfaceGlassLight),
-        border = BorderStroke(1.dp, Color.GlassBorder)
+private fun SettingModuleCard(module: SettingModule, onClick: () -> Unit) {
+    PeakGlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        spec = GlassSpec(depth = GlassDepth.RAISED, cornerRadius = 18f, glow = 0.16f),
+        shape = RoundedCornerShape(18.dp),
+        contentPadding = PaddingValues(14.dp),
+        onClick = onClick
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
-        ) {
-            Column {
-                Text(text = title, style = MaterialTheme.typography.titleMedium.copy(
-                    color = Color.TextPrimary
-                ))
-                Text(text = description, style = MaterialTheme.typography.bodySmall.copy(
-                    color = Color.TextSecondary
-                ))
-            }
-            androidx.compose.material3.IconButton(onClick = onClick) {
-                androidx.compose.material3.Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Filled.ChevronRight,
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .background(
+                        PeakTokens.Color.AccentPrimary.copy(alpha = 0.10f),
+                        RoundedCornerShape(13.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = module.icon,
                     contentDescription = null,
-                    tint = Color.TextMuted
+                    tint = PeakTokens.Color.AccentPrimary,
+                    modifier = Modifier.size(21.dp)
                 )
             }
+            Spacer(modifier = Modifier.size(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = module.display,
+                        color = PeakTokens.Color.TextPrimary,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.size(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(5.dp)
+                            .background(
+                                if (module.state == "REVIEW") PeakTokens.Color.Warning
+                                else PeakTokens.Color.Success,
+                                CircleShape
+                            )
+                    )
+                    Spacer(modifier = Modifier.size(4.dp))
+                    Text(
+                        text = module.state.uppercase(Locale.ROOT),
+                        color = if (module.state == "REVIEW") PeakTokens.Color.Warning else PeakTokens.Color.TextMuted,
+                        fontSize = 8.sp,
+                        letterSpacing = 0.8.sp
+                    )
+                }
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                    text = module.description,
+                    color = PeakTokens.Color.TextSecondary,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp
+                )
+            }
+            Spacer(modifier = Modifier.size(6.dp))
+            Icon(
+                imageVector = Icons.Filled.ChevronRight,
+                contentDescription = "Open ${module.display}",
+                tint = PeakTokens.Color.TextMuted,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }
-
-/** BorderStroke helper for Card border param. */
-private fun BorderStroke(width: androidx.compose.ui.unit.Dp, color: androidx.compose.ui.graphics.Color) =
-    androidx.compose.foundation.BorderStroke(width, color)

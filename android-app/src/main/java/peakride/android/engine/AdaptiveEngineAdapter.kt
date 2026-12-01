@@ -82,7 +82,12 @@ class AdaptiveEngineAdapter(private val profile: DevicePerformanceProfile) {
      * current snapshot. Returns the decision; the platform backend apply/rollback hooks live
      * in the OptimizationEngine and fail closed until a real backend is available.
      */
-    fun optimize(snapshot: TelemetrySnapshot, gameForeground: Boolean): AdaptiveEngine.Decision {
+    data class BoostOutcome(
+        val decision: AdaptiveEngine.Decision,
+        val transaction: peakride.core.safety.OptimizationTransaction?
+    )
+
+    fun optimize(snapshot: TelemetrySnapshot, gameForeground: Boolean): BoostOutcome {
         val assessment = peakride.core.performance.BottleneckAnalyzer.analyze(snapshot)
         val thermalState = peakride.core.thermal.ThermalEngine.classify(
             snapshot.cpuTempC,
@@ -103,7 +108,7 @@ class AdaptiveEngineAdapter(private val profile: DevicePerformanceProfile) {
                 profile.capabilities.firstOrNull { it.id == id }?.state == peakride.core.entitlement.CapabilityState.SUPPORTED
             }
         )
-        if (decision.actions.isEmpty()) return decision
+        if (decision.actions.isEmpty()) return BoostOutcome(decision, null)
         val engine = OptimizationEngine(
             capabilitySupported = { id: String -> profile.capabilities.firstOrNull { it.id == id }?.state == peakride.core.entitlement.CapabilityState.SUPPORTED },
             applyOptimization = { _tx -> false },
@@ -112,7 +117,7 @@ class AdaptiveEngineAdapter(private val profile: DevicePerformanceProfile) {
             fpsStableBefore = snapshot.fps ?: 0.0,
             fpsStableAfter = snapshot.fps ?: 0.0
         )
-        engine.run(decision.actions)
-        return decision
+        val transaction = engine.run(decision.actions)
+        return BoostOutcome(decision, transaction)
     }
 }

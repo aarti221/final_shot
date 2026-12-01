@@ -59,6 +59,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -176,6 +178,7 @@ fun GlassToggle(
             GlassSwitch(
                 checked = checked,
                 enabled = enabled,
+                label = title,
                 onCheckedChange = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onCheckedChange(it)
@@ -190,7 +193,8 @@ fun GlassSwitch(
     checked: Boolean,
     enabled: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    label: String? = null
 ) {
     val trackColor by animateColorAsState(
         targetValue = if (checked) Accent.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.06f),
@@ -213,6 +217,7 @@ fun GlassSwitch(
             .clip(CircleShape)
             .background(trackColor)
             .border(1.dp, if (checked) Accent.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.10f), CircleShape)
+            .semantics { if (label != null) contentDescription = label }
             .then(
                 if (enabled) {
                     Modifier.toggleable(
@@ -410,7 +415,7 @@ fun GlassButton(
             cornerRadius = 16f
         ),
         shape = RoundedCornerShape(16.dp),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 15.dp),
         onClick = if (enabled) onClick else null
     ) {
             Row(
@@ -499,7 +504,8 @@ fun GlassSegmented(
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onSelect(index)
                     }
-                    .padding(vertical = 10.dp),
+                    .heightIn(min = 48.dp)
+                    .padding(vertical = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -832,7 +838,7 @@ fun GlassIconButton(
 ) {
     Box(
         modifier = modifier
-            .size(38.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.05f))
             .border(1.dp, Color.White.copy(alpha = 0.08f), CircleShape)
@@ -843,7 +849,7 @@ fun GlassIconButton(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = tint,
-            modifier = Modifier.size(19.dp)
+            modifier = Modifier.size(21.dp)
         )
     }
 }

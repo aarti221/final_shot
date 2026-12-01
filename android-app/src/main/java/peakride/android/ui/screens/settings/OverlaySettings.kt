@@ -3,6 +3,8 @@ package peakride.android.ui.screens.settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -54,9 +56,7 @@ fun OverlaySettings(modifier: Modifier = Modifier) {
     var cpu by rememberSetting("overlay.cpu", true)
     var gpu by rememberSetting("overlay.gpu", true)
     var ram by rememberSetting("overlay.ram", true)
-    Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
-        Text("OVERLAY", style = MaterialTheme.typography.headlineSmall.copy(color = Color.AccentPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
-        Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
+    Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
         SettingRow("Gaming Overlay", "Lightweight HUD during gameplay", overlay) { overlay = it }
         SettingRow("FPS", "Show frame rate", fps) { fps = it }
         SettingRow("Frame Time", "Show per-frame ms", frametime) { frametime = it }
@@ -70,14 +70,10 @@ fun OverlaySettings(modifier: Modifier = Modifier) {
 
 @Composable
 private fun SettingRow(title: String, desc: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
-    androidx.compose.foundation.layout.Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.bodyMedium.copy(color = Color.TextPrimary))
-            Text(text = desc, style = MaterialTheme.typography.bodySmall.copy(color = Color.TextSecondary))
-        }
-        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChecked)
-    }
+    GlassSettingToggle(
+        title = title,
+        description = desc,
+        checked = checked,
+        onCheckedChange = onChecked
+    )
 }
