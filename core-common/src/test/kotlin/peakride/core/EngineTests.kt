@@ -53,6 +53,11 @@ class EngineTests {
     }
     @Test fun `thermal hot throttles`() { assertEquals(ThermalState.THERMAL_LIMITING, ThermalEngine.classify(52.0, null, null, null, false)) }
     @Test fun `thermal unknown not faked`() { assertEquals(ThermalState.NORMAL, ThermalEngine.classify(null, null, null, null, false)) }
+    @Test fun `thermal platform status drives safety classification`() {
+        assertEquals(ThermalState.WARM, ThermalEngine.classify(null, null, null, null, false, 1))
+        assertEquals(ThermalState.HOT, ThermalEngine.classify(null, null, null, null, false, 2))
+        assertEquals(ThermalState.THERMAL_LIMITING, ThermalEngine.classify(null, null, null, null, false, 3))
+    }
     @Test fun `memory pressure honest`() { assertNull(MemoryEngine.pressure(null, null)); assertNotNull(MemoryEngine.pressure(1, 2)) }
     @Test fun `safety allowlist`() { assertFalse(SafetyGuard.isAllowlisted("arbitrary.shell")); assertTrue(SafetyGuard.isAllowlisted("display.refresh")) }
     @Test fun `keep vs rollback`() { assertEquals(TxState.COMMITTED, SafetyGuard.decide(60.0, 61.0, false)); assertEquals(TxState.ROLLED_BACK, SafetyGuard.decide(60.0, 50.0, true)) }

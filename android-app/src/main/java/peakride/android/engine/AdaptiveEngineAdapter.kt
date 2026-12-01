@@ -55,14 +55,18 @@ class AdaptiveEngineAdapter(private val profile: DevicePerformanceProfile) {
         val supported: (String) -> Boolean = { id ->
             profile.capabilities.firstOrNull { it.id == id }?.state == peakride.core.entitlement.CapabilityState.SUPPORTED
         }
+        val thermalState = peakride.core.thermal.ThermalEngine.classify(
+            snapshot.cpuTempC,
+            snapshot.gpuTempC,
+            snapshot.batteryTempC,
+            snapshot.skinTempC,
+            throttlingHint = false,
+            thermalSeverity = snapshot.thermalSeverity
+        )
         return AdaptiveEngine.decide(
             assessment,
-            thermalHot = peakride.core.thermal.ThermalEngine.classify(
-                snapshot.cpuTempC, snapshot.gpuTempC, snapshot.batteryTempC, snapshot.skinTempC, false
-            ) == peakride.core.thermal.ThermalState.HOT ||
-                peakride.core.thermal.ThermalEngine.classify(
-                    snapshot.cpuTempC, snapshot.gpuTempC, snapshot.batteryTempC, snapshot.skinTempC, false
-                ) == peakride.core.thermal.ThermalState.THERMAL_LIMITING,
+            thermalHot = thermalState == peakride.core.thermal.ThermalState.HOT ||
+                thermalState == peakride.core.thermal.ThermalState.THERMAL_LIMITING,
             batteryLow = (snapshot.batteryPercent ?: 100.0) < 20.0,
             gameForeground = true,
             capabilitySupported = supported

@@ -13,6 +13,7 @@ import peakride.android.ui.components.PeakChart
 import peakride.android.telemetry.LiveMetrics
 import peakride.android.ui.tokens.PeakTokens
 import peakride.android.ui.tokens.PeakTokens.Color
+import peakride.core.thermal.ThermalEngine
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -65,6 +66,9 @@ fun PerformanceScreen(modifier: Modifier = Modifier) {
             DeviceRow("RAM", t.ramUsedPercent())
             DeviceRow("Battery", t.batteryPercent.percent())
             DeviceRow("Battery temp", t.batteryTempC.celsius())
+            DeviceRow("Thermal status", t.thermalSeverity?.let {
+                ThermalEngine.classify(null, null, null, null, false, it).name.replace('_', ' ')
+            } ?: NA)
             DeviceRow("Refresh rate", t.refreshRateHz.hertz())
             DeviceRow("Charging", t.charging?.let { if (it) "Yes" else "No" } ?: NA)
         }

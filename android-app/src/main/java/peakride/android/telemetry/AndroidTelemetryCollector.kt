@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import android.os.Build
+import android.os.PowerManager
 import android.view.WindowManager
 import androidx.compose.runtime.mutableStateOf
 import peakride.core.telemetry.TelemetrySnapshot
@@ -39,6 +41,7 @@ object AndroidTelemetryCollector {
             batteryPercent = battery.percent,
             batteryTempC = battery.tempC,
             charging = battery.charging,
+            thermalSeverity = readThermalSeverity(context),
             cpuTempC = null,  // Per-sensor temps need privileged access.
             gpuTempC = null,
             skinTempC = null,
@@ -50,6 +53,26 @@ object AndroidTelemetryCollector {
             backgroundLoadPercent = null,
             touchActive = false
         )
+    }
+
+    /** Maps Android's public thermal statuses to a stable shared 0..6 severity scale. */
+    private fun readThermalSeverity(context: Context): Int? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+        return try {
+            val power = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return null
+            when (power.currentThermalStatus) {
+                PowerManager.THERMAL_STATUS_NONE -> 0
+                PowerManager.THERMAL_STATUS_LIGHT -> 1
+                PowerManager.THERMAL_STATUS_MODERATE -> 2
+                PowerManager.THERMAL_STATUS_SEVERE -> 3
+                PowerManager.THERMAL_STATUS_CRITICAL -> 4
+                PowerManager.THERMAL_STATUS_EMERGENCY -> 5
+                PowerManager.THERMAL_STATUS_SHUTDOWN -> 6
+                else -> null
+            }
+        } catch (_: RuntimeException) {
+            null
+        }
     }
 
     private data class BatteryReading(

@@ -22,6 +22,8 @@ data class TelemetrySnapshot(
     val cpuTempC: Double? = null,
     val gpuTempC: Double? = null,
     val skinTempC: Double? = null,
+    /** Normalized platform thermal severity: 0 normal, 1 warm, 2 hot, 3+ limiting. */
+    val thermalSeverity: Int? = null,
     val pingMs: Double? = null,
     val jitterMs: Double? = null,
     val packetLossPercent: Double? = null,
