@@ -4,7 +4,6 @@ import peakride.windows.hardware.WindowsHardwareScanner
 import peakride.windows.telemetry.WindowsTelemetryCollector
 import peakride.core.adaptive.AdaptiveEngine
 import peakride.core.performance.BottleneckAnalyzer
-import peakride.core.thermal.ThermalEngine
 
 class WindowsAdaptiveEngine {
     private val profile = WindowsHardwareScanner.scan()
@@ -16,7 +15,8 @@ class WindowsAdaptiveEngine {
             assessment,
             thermalHot = false,
             batteryLow = false,
-            gameForeground = true,
+            // No foreground-game detector exists in this backend yet.
+            gameForeground = false,
             capabilitySupported = { id: String ->
                 profile.capabilities.firstOrNull { c -> c.id == id }?.state == peakride.core.entitlement.CapabilityState.SUPPORTED
             }

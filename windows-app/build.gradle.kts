@@ -3,7 +3,10 @@ plugins {
     application
 }
 
-dependencies { implementation(project(":core-common")) }
+dependencies {
+    implementation(project(":core-common"))
+    testImplementation(kotlin("test"))
+}
 
 application { mainClass.set("peakride.windows.MainKt") }
 

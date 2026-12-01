@@ -22,7 +22,7 @@ Maximum sustainable performance > unstable peak benchmark numbers.
 
 ## Platform-Specific Layers
 - Android: Compose UI, Kotlin Coroutines/Flow/StateFlow, ViewModel, Room, DataStore, runtime API guards, Shizuku integration, root (optional)
-- Windows: Compose Desktop, JNA/Oshi telemetry, process/game detection, GPU/CPU/RAM/VRAM monitoring, performance counters
+- Windows: Kotlin/JVM diagnostics prototype; JDK system CPU/RAM readings and best-effort current display/storage scan. No desktop UI or game optimization backend yet; see [WINDOWS.md](WINDOWS.md).
 
 ## Architecture Levels
 Level 0: Normal app, no advanced permissions
