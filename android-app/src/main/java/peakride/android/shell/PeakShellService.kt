@@ -29,7 +29,9 @@ class PeakShellService : IPeakShell.Stub() {
                 exited = false
             }
             if (!exited) {
-                process.destroyForcibly()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                    process.destroyForcibly()
+                }
                 encode(-1, "", "Command timed out")
             } else {
                 val out = process.inputStream.bufferedReader().use { it.readText() }
