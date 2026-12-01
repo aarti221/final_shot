@@ -1,61 +1,47 @@
 package peakride.android.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import peakride.core.capabilities.DevicePerformanceProfile
+import peakride.android.design.GameIntelligenceCard
+import peakride.android.design.LivePerformanceGraph
+import peakride.android.design.MetricPod
+import peakride.android.design.PeakBackground
+import peakride.android.design.PeakRideHeader
+import peakride.android.design.PeakStatus
+import peakride.android.design.PerformanceAdvisorCard
+import peakride.android.design.TelemetryCore
 import peakride.android.engine.AdaptiveEngineAdapter
+import peakride.android.telemetry.LiveMetrics
 import peakride.android.ui.nav.NavDestination
-import peakride.android.ui.theme.PeakGlassSurface
 import peakride.android.ui.tokens.PeakTokens
 import peakride.android.ui.tokens.PeakTokens.Color
-import peakride.android.telemetry.LiveMetrics
-import peakride.core.telemetry.TelemetrySnapshot
+import peakride.core.adaptive.AdaptiveEngine
+import peakride.core.capabilities.DevicePerformanceProfile
 import peakride.core.performance.BottleneckAnalyzer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Circle
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Card
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.painter.ColorPainter
-import androidx.compose.ui.unit.sp
 
+/**
+ * PeakRide command home: futuristic performance command center built from the shared design
+ * system. All values come from real telemetry; unavailable stays unavailable.
+ */
 @Composable
 fun HomeScreen(
     modifier: Modifier = Modifier,
@@ -69,219 +55,153 @@ fun HomeScreen(
         BottleneckAnalyzer.analyze(telemetry, game?.targetFps?.toDouble() ?: 60.0)
     }
     val decision = engine?.decide(telemetry, gameForeground = game != null)
-    Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text("PEAKRIDE", style = MaterialTheme.typography.headlineMedium.copy(
-                fontSize = PeakTokens.Type.Headline, color = Color.AccentPrimary, fontWeight = FontWeight.ExtraBold
-            ))
-            val state = when {
-                engine == null -> "Analysis unavailable"
-                game == null -> "Monitoring · waiting for a detected game"
-                else -> "Diagnosis · ${decision?.bottleneck?.name?.replace('_', ' ') ?: "unavailable"}"
-            }
-            Text(state, style = MaterialTheme.typography.bodySmall.copy(
-                color = Color.Success
-            ))
+
+    val fpsHistory = remember { mutableStateListOf<Float>() }
+    SideEffect {
+        val fps = telemetry.fps
+        if (fps != null) {
+            val value = fps.toFloat()
+            if (fpsHistory.isEmpty() || fpsHistory.last() != value) fpsHistory.add(value)
+            while (fpsHistory.size > 180) fpsHistory.removeAt(0)
         }
-
-        Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
-
-        PeakPerformanceCore(
-            telemetry,
-            if (game == null) "MONITORING · IDLE" else "MONITORING · ${decision?.state?.name?.replace('_', ' ') ?: "unavailable"}"
-        )
-
-        Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
-
-        PeakCurrentGameCard(LiveMetrics.gameState.value)
-
-        Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
-
-        PeakLiveMetricsCard(telemetry)
-
-        Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
-
-        PeakAdvisorCard(assessment.bottleneck.name, assessment.confidencePercent, assessment.evidence, onNavigate)
-
-        Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
-
-        PeakQuickActions(game, onNavigate)
     }
-}
 
-@Composable
-private fun PeakPerformanceCore(telemetry: TelemetrySnapshot, state: String) {
-    PeakGlassSurface(
-        modifier = Modifier.fillMaxWidth().height(220.dp).padding(20.dp),
-        tint = Color.SurfaceBright,
-        border = Color.GlassBorder
-    ) {
+    val peakStatus = statusFor(decision, gameForeground = game != null)
+    val statusLabel = if (engine == null) {
+        "Analysis unavailable"
+    } else {
+        "Monitoring · ${decision?.state?.name?.replace('_', ' ') ?: "IDLE"}"
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        PeakBackground()
         Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)
         ) {
-            Text(text = telemetry.fps?.let { String.format(java.util.Locale.ROOT, "%.0f", it) } ?: "\u2014", style = MaterialTheme.typography.displayLarge.copy(
-                fontSize = PeakTokens.Type.Display, color = Color.TextPrimary, fontWeight = FontWeight.ExtraBold
-            ))
-            Text(text = state, style = MaterialTheme.typography.bodySmall.copy(
-                color = Color.TextSecondary
-            ))
-            Row(
-                modifier = Modifier.padding(top = PeakTokens.Spacing.Sm),
-                horizontalArrangement = Arrangement.Center
-            ) {
-                MetricChip("FRAME TIME", telemetry.frameTimeMs.milliseconds())
-                MetricChip("TEMP", telemetry.batteryTempC.celsius())
-                MetricChip("BATTERY", telemetry.batteryPercent.percent())
-            }
-        }
-    }
-}
+            PeakRideHeader(
+                status = peakStatus,
+                statusLabel = statusLabel
+            )
+            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
+            TelemetryCore(
+                telemetry = telemetry,
+                stateLabel = statusLabel,
+                gameActive = game != null,
+                targetFps = game?.targetFps?.toDouble() ?: 60.0
+            )
+            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
+            LivePerformanceGraph(points = fpsHistory, modifier = Modifier.fillMaxWidth())
+            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
 
-@Composable
-private fun MetricChip(label: String, value: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(text = label, style = MaterialTheme.typography.bodySmall.copy(
-            color = Color.TextMuted, fontSize = PeakTokens.Type.Caption
-        ))
-        Text(text = value, style = MaterialTheme.typography.bodySmall.copy(
-            color = Color.AccentPrimary, fontWeight = FontWeight.Bold
-        ))
-    }
-}
-
-@Composable
-private fun PeakCurrentGameCard(game: peakride.core.games.GameProfile?) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    PeakGlassSurface(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        tint = Color.SurfaceGlassLight,
-        border = Color.GlassBorder
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column {
-                Text(text = "CURRENT GAME", style = MaterialTheme.typography.bodySmall.copy(
-                    color = Color.TextMuted, fontSize = PeakTokens.Type.Caption
-                ))
-                Text(
-                    text = game?.name ?: "No game detected",
-                    style = MaterialTheme.typography.titleMedium.copy(color = Color.TextPrimary)
+            Row(horizontalArrangement = Arrangement.spacedBy(PeakTokens.Spacing.Md)) {
+                MetricPod(
+                    label = "FPS",
+                    value = telemetry.fps.fps(),
+                    statusLabel = if (telemetry.fps != null) "MEASURED" else "UNAVAILABLE",
+                    statusColor = if (telemetry.fps != null) Color.AccentPrimary else Color.TextMuted,
+                    modifier = Modifier.weight(1f)
                 )
-                Text(
-                    text = if (game != null) {
-                        "${game.packageOrExecutable} · foreground right now"
-                    } else {
-                        "Usage Access not granted, or the foreground app is not a game."
-                    },
-                    style = MaterialTheme.typography.bodySmall.copy(color = Color.TextSecondary)
+                MetricPod(
+                    label = "FRAME TIME",
+                    value = telemetry.frameTimeMs.milliseconds(),
+                    statusLabel = if (telemetry.frameTimeMs != null) "MEASURED" else "UNAVAILABLE",
+                    statusColor = if (telemetry.frameTimeMs != null) Color.AccentPrimary else Color.TextMuted,
+                    modifier = Modifier.weight(1f)
                 )
             }
-            Button(
-                enabled = game != null,
-                onClick = {
-                    val pkg = game?.packageOrExecutable
-                    if (pkg != null) {
-                        val launch = context.packageManager.getLaunchIntentForPackage(pkg)
-                        if (launch != null) {
-                            runCatching { context.startActivity(launch) }
-                        }
-                    }
+            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Md))
+            Row(horizontalArrangement = Arrangement.spacedBy(PeakTokens.Spacing.Md)) {
+                MetricPod(
+                    label = "GPU",
+                    value = telemetry.gpuUtilPercent.percent(),
+                    statusLabel = if (telemetry.gpuUtilPercent != null) "DETECTED" else "UNAVAILABLE",
+                    statusColor = if (telemetry.gpuUtilPercent != null) Color.AccentPrimary else Color.TextMuted,
+                    modifier = Modifier.weight(1f)
+                )
+                MetricPod(
+                    label = "CPU",
+                    value = telemetry.cpuUtilPercent.percent(),
+                    statusLabel = if (telemetry.cpuUtilPercent != null) "DETECTED" else "UNAVAILABLE",
+                    statusColor = if (telemetry.cpuUtilPercent != null) Color.AccentPrimary else Color.TextMuted,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Md))
+            Row(horizontalArrangement = Arrangement.spacedBy(PeakTokens.Spacing.Md)) {
+                MetricPod(
+                    label = "RAM",
+                    value = telemetry.ramUsedPercent(),
+                    statusLabel = if (telemetry.ramTotalBytes != null && telemetry.ramUsedBytes != null) "DETECTED" else "UNAVAILABLE",
+                    statusColor = if (telemetry.ramTotalBytes != null && telemetry.ramUsedBytes != null) Color.AccentPrimary else Color.TextMuted,
+                    modifier = Modifier.weight(1f)
+                )
+                MetricPod(
+                    label = "BATTERY",
+                    value = telemetry.batteryPercent.percent(),
+                    statusLabel = if (telemetry.batteryPercent != null) "DETECTED" else "UNAVAILABLE",
+                    statusColor = if (telemetry.batteryPercent != null) Color.AccentPrimary else Color.TextMuted,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Md))
+            Row(horizontalArrangement = Arrangement.spacedBy(PeakTokens.Spacing.Md)) {
+                MetricPod(
+                    label = "TEMPERATURE",
+                    value = telemetry.batteryTempC.celsius(),
+                    statusLabel = if (telemetry.batteryTempC != null) "MONITORED" else "UNAVAILABLE",
+                    statusColor = if (telemetry.batteryTempC != null) Color.Warning else Color.TextMuted,
+                    modifier = Modifier.weight(1f)
+                )
+                MetricPod(
+                    label = "PING",
+                    value = telemetry.pingMs.milliseconds(),
+                    statusLabel = if (telemetry.pingMs != null) "DETECTED" else "UNAVAILABLE",
+                    statusColor = if (telemetry.pingMs != null) Color.AccentPrimary else Color.TextMuted,
+                    modifier = Modifier.weight(1f)
+                )
+                MetricPod(
+                    label = "REFRESH",
+                    value = telemetry.refreshRateHz.hertz(),
+                    statusLabel = if (telemetry.refreshRateHz != null) "DETECTED" else "UNAVAILABLE",
+                    statusColor = if (telemetry.refreshRateHz != null) Color.AccentPrimary else Color.TextMuted,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
+
+            GameIntelligenceCard(
+                game = game,
+                performanceLabel = if (game != null) {
+                    decision?.state?.name?.replace('_', ' ')
+                } else {
+                    null
                 }
-            ) {
-                Text(text = "OPEN GAME")
-            }
+            )
+            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
+
+            PerformanceAdvisorCard(
+                bottleneck = assessment.bottleneck.name,
+                confidence = assessment.confidencePercent,
+                evidence = assessment.evidence,
+                insufficient = assessment.confidencePercent < 50,
+                onViewDetails = { onNavigate(NavDestination.PERFORMANCE) }
+            )
+            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
+
+            PeakQuickActions(game, onNavigate)
         }
     }
 }
 
-@Composable
-private fun PeakLiveMetricsCard(telemetry: TelemetrySnapshot) {
-    PeakGlassSurface(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        tint = Color.SurfaceBright,
-        border = Color.GlassBorder
-    ) {
-        Column {
-            Text(text = "LIVE METRICS", style = MaterialTheme.typography.bodySmall.copy(
-                color = Color.TextMuted, fontSize = PeakTokens.Type.Caption
-            ))
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Sm))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                MetricRow("FPS", telemetry.fps.fps())
-                MetricRow("FRAME TIME", telemetry.frameTimeMs.milliseconds())
-                MetricRow("GPU", NA)
-                MetricRow("CPU", telemetry.cpuUtilPercent.percent())
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                MetricRow("RAM", telemetry.ramUsedPercent())
-                MetricRow("BATTERY", telemetry.batteryTempC.celsius())
-                MetricRow("PING", NA)
-                MetricRow("REFRESH", telemetry.refreshRateHz.hertz())
-            }
-        }
-    }
-}
-
-@Composable
-private fun MetricRow(label: String, value: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(text = label, style = MaterialTheme.typography.bodySmall.copy(
-            color = Color.TextMuted, fontSize = PeakTokens.Type.Caption
-        ))
-        Text(text = value, style = MaterialTheme.typography.bodyMedium.copy(
-            color = Color.TextPrimary, fontWeight = FontWeight.Bold
-        ))
-    }
-}
-
-@Composable
-private fun PeakAdvisorCard(
-    bottleneck: String,
-    confidence: Int,
-    evidence: List<String>,
-    onNavigate: (NavDestination) -> Unit
-) {
-    PeakGlassSurface(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        tint = Color.SurfaceGlassLight,
-        border = Color.GlassBorder
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = "PERFORMANCE ADVISOR", style = MaterialTheme.typography.bodySmall.copy(
-                color = Color.TextMuted, fontSize = PeakTokens.Type.Caption
-            ))
-            val known = confidence >= 50
-            Text(text = if (known) bottleneck.replace('_', ' ') else "Insufficient telemetry", style = MaterialTheme.typography.bodyMedium.copy(
-                color = Color.TextPrimary
-            ))
-            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Sm))
-            Text(text = if (known) {
-                "Confidence $confidence% · ${evidence.joinToString(" · ")}"
-            } else {
-                "PeakRide needs more measured game telemetry before it can diagnose a bottleneck."
-            }, style = MaterialTheme.typography.bodySmall.copy(
-                color = Color.TextSecondary
-            ))
-            Button(onClick = { onNavigate(NavDestination.PERFORMANCE) }) {
-                Text(text = "VIEW DETAILS")
-            }
-        }
-    }
+/** Maps an adaptive operating state onto the design system status indicator. */
+private fun statusFor(decision: AdaptiveEngine.Decision?, gameForeground: Boolean): PeakStatus = when {
+    decision == null -> PeakStatus.SYSTEM
+    !gameForeground -> PeakStatus.IDLE
+    decision.state == AdaptiveEngine.OperatingState.THERMAL_CONTROL -> PeakStatus.WARNING
+    decision.state == AdaptiveEngine.OperatingState.RECOVERY -> PeakStatus.WARNING
+    decision.state == AdaptiveEngine.OperatingState.OPTIMAL ||
+        decision.state == AdaptiveEngine.OperatingState.SUSTAINED_PERFORMANCE -> PeakStatus.OPTIMAL
+    else -> PeakStatus.ACTIVE
 }
 
 @Composable
@@ -306,8 +226,8 @@ private fun QuickAction(label: String, enabled: Boolean, primary: Boolean, onCli
     Button(
         onClick = onClick,
         enabled = enabled,
-        colors = if (primary) androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color.AccentPrimary)
-        else androidx.compose.material3.ButtonDefaults.outlinedButtonColors()
+        colors = if (primary) ButtonDefaults.buttonColors(containerColor = Color.AccentPrimary)
+        else ButtonDefaults.outlinedButtonColors()
     ) {
         Text(text = label)
     }
