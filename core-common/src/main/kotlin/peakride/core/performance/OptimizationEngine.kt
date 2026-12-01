@@ -28,11 +28,11 @@ class OptimizationEngine(
         val tx = OptimizationTransaction(
             id = "opt-${System.currentTimeMillis()}",
             capabilityId = capabilityId,
-            snapshotState = emptyMap()
+            snapshotState = emptyMap(),
+            appliedValue = candidates.joinToString(";")
         )
         if (!SafetyGuard.canApply(tx, capabilitySupported(capabilityId))) return null
 
-        tx.appliedValue = candidates.joinToString(";")
         val applied = applyOptimization(tx)
         tx.verified = applied
         tx.state = if (applied) TxState.VERIFIED else TxState.FAILED
