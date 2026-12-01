@@ -66,6 +66,12 @@ object PeakTokens {
         val Warning = Color(0xFFFFC857)
         val Danger = Color(0xFFFF4D4F)
         val Neutral = Color(0xFF7F8C9D)
+        val AccentSecondary = Color(0xFFB18CFF) // soft violet for system / advanced states
+        val SurfaceGraphite = Color(0xFF141B27) // elevated glass surface
+        val SurfaceDeep = Color(0xFF0A0E15) // recessed surface for idle states
+        val DangerSoft = Color(0x26FF4D4F)
+        val WarningSoft = Color(0x26FFC857)
+        val SuccessSoft = Color(0x262FD48C)
     }
 
     /** Typography (custom geometric + monospace telemetry) */
