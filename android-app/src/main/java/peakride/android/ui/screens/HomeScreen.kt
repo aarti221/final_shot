@@ -79,9 +79,9 @@ fun HomeScreen(
                 fontSize = PeakTokens.Type.Headline, color = Color.AccentPrimary, fontWeight = FontWeight.ExtraBold
             ))
             val state = when {
-                engine == null -> "Adaptive: unavailable"
-                game == null -> "Adaptive: waiting for a detected game"
-                else -> "Adaptive: ${decision?.state?.name?.replace('_', ' ') ?: "unavailable"}"
+                engine == null -> "Analysis unavailable"
+                game == null -> "Monitoring · waiting for a detected game"
+                else -> "Diagnosis · ${decision?.bottleneck?.name?.replace('_', ' ') ?: "unavailable"}"
             }
             Text(state, style = MaterialTheme.typography.bodySmall.copy(
                 color = Color.Success
@@ -90,7 +90,10 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
 
-        PeakPerformanceCore(telemetry, decision?.state?.name?.replace('_', ' ') ?: "MONITORING")
+        PeakPerformanceCore(
+            telemetry,
+            if (game == null) "MONITORING · IDLE" else "MONITORING · ${decision?.state?.name?.replace('_', ' ') ?: "unavailable"}"
+        )
 
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
 
