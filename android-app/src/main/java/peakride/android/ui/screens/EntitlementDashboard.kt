@@ -39,7 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.DrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.text.font.FontWeight
@@ -54,7 +54,7 @@ fun EntitlementDashboard(modifier: Modifier = Modifier, plan: String = "FREE", o
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = androidx.compose.foundation.layout.Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
         ) {
             Text(text = "Current Plan", style = MaterialTheme.typography.bodySmall.copy(color = Color.TextMuted))

@@ -39,7 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.DrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.text.font.FontWeight
@@ -83,9 +83,9 @@ private fun PeakGlassLabPreview(glassType: String, blur: Float, opacity: Float) 
                 .border(1.dp, Color.GlassBorder, shape = RoundedCornerShape(PeakTokens.Shape.CornerMd)),
             contentAlignment = Alignment.Center
         ) {
-            Text(text = "GLASS $glassType\nblur ${(blur * 100).toInt}% opacity ${(opacity * 100).toInt}%", 
+            Text(text = "GLASS $glassType\nblur ${(blur * 100).toInt()}% opacity ${(opacity * 100).toInt()}%", 
                 style = MaterialTheme.typography.bodySmall.copy(color = Color.TextPrimary),
-                textAlign = androidx.compose.ui.text.TextAlign.Center)
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
 }

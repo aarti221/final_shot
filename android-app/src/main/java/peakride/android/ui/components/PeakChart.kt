@@ -12,7 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.DrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import peakride.android.ui.tokens.PeakTokens
@@ -52,7 +52,7 @@ fun PeakChart(
     modifier: Modifier = Modifier,
     title: String = "FPS",
     points: List<Float> = emptyList(),
-    color: Color = Color.ChartLine
+    color: androidx.compose.ui.graphics.Color = Color.ChartLine
 ) {
     Column(
         modifier = modifier

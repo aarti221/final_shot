@@ -39,7 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.DrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.text.font.FontWeight
@@ -101,7 +101,7 @@ private fun SettingCategoryCard(title: String, description: String) {
             }
             androidx.compose.material3.IconButton(onClick = { /* open category */ }) {
                 androidx.compose.material3.Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Default.ChevronRight,
+                    imageVector = androidx.compose.material.icons.Icons.Filled.ChevronRight,
                     contentDescription = null,
                     tint = Color.TextMuted
                 )
@@ -111,5 +111,5 @@ private fun SettingCategoryCard(title: String, description: String) {
 }
 
 /** BorderStroke helper for Card border param. */
-private fun BorderStroke(width: androidx.compose.ui.unit.Dp, color: Color) =
+private fun BorderStroke(width: androidx.compose.ui.unit.Dp, color: androidx.compose.ui.graphics.Color) =
     androidx.compose.foundation.BorderStroke(width, color)
