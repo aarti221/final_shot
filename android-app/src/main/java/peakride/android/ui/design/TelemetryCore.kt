@@ -123,7 +123,7 @@ fun TelemetryCore(
                                 color = PeakTokens.Color.GlassBorder,
                                 radius = r,
                                 center = Offset(cx, cy),
-                                style = Stroke(2.dp)
+                                style = Stroke(2f)
                             )
                             val frac = ((fps ?: 0.0) / targetFps).coerceIn(0.0, 1.0).toFloat()
                             val startAngle = Math.PI.toFloat() / 2f

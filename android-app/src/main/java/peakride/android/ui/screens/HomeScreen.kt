@@ -35,6 +35,7 @@ import peakride.android.ui.nav.NavDestination
 import peakride.android.ui.tokens.PeakTokens
 import peakride.android.ui.tokens.PeakTokens.Color
 import peakride.core.adaptive.AdaptiveEngine
+import peakride.core.adaptive.OperatingState
 import peakride.core.capabilities.DevicePerformanceProfile
 import peakride.core.performance.BottleneckAnalyzer
 
@@ -197,10 +198,10 @@ fun HomeScreen(
 private fun statusFor(decision: AdaptiveEngine.Decision?, gameForeground: Boolean): PeakStatus = when {
     decision == null -> PeakStatus.SYSTEM
     !gameForeground -> PeakStatus.IDLE
-    decision.state == AdaptiveEngine.OperatingState.THERMAL_CONTROL -> PeakStatus.WARNING
-    decision.state == AdaptiveEngine.OperatingState.RECOVERY -> PeakStatus.WARNING
-    decision.state == AdaptiveEngine.OperatingState.OPTIMAL ||
-        decision.state == AdaptiveEngine.OperatingState.SUSTAINED_PERFORMANCE -> PeakStatus.OPTIMAL
+    decision.state == OperatingState.THERMAL_CONTROL -> PeakStatus.WARNING
+    decision.state == OperatingState.RECOVERY -> PeakStatus.WARNING
+    decision.state == OperatingState.RESPONSIVE ||
+        decision.state == OperatingState.SUSTAINED_PERFORMANCE -> PeakStatus.OPTIMAL
     else -> PeakStatus.ACTIVE
 }
 
