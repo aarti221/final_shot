@@ -1,6 +1,7 @@
 package peakride.android.shizuku
 
 import android.content.pm.PackageManager
+import android.os.Build
 import peakride.core.entitlement.CapabilityState
 import rikka.shizuku.Shizuku
 import java.util.concurrent.TimeUnit
@@ -32,7 +33,7 @@ object ShizukuManager {
 
     /** Verify the binder and permission. Never assumes success. */
     fun verifyService(): Boolean = try {
-        if (Shizuku.isPreV11()) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || Shizuku.isPreV11()) {
             reset()
             return false
         }
@@ -67,7 +68,9 @@ object ShizukuManager {
 
     fun requestPermission() {
         try {
-            if (!Shizuku.isPreV11()) Shizuku.requestPermission(REQUEST_CODE)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && !Shizuku.isPreV11()) {
+                Shizuku.requestPermission(REQUEST_CODE)
+            }
         } catch (t: Throwable) {
             // Shizuku is not installed; stay unavailable.
         }
