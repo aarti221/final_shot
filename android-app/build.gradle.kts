@@ -35,6 +35,7 @@ android {
 
     buildFeatures {
         compose = true
+        aidl = true
     }
 
     // Official pairing: Compose Compiler 1.5.8 <-> Kotlin 1.9.22.

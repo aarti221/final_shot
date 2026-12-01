@@ -76,11 +76,11 @@ object ShizukuManager {
                 capabilityMatrix["settings.write"] =
                     if (isRoot) CapabilityState.SUPPORTED else CapabilityState.LIMITED
                 capabilityMatrix["cpu.governor"] =
-                    if (isRoot) CapabilityState.SUPPORTED else CapabilityState.REQUIRES_ROOT
+                    if (isRoot) CapabilityState.SUPPORTED else CapabilityState.REQUIRE_ROOT
                 capabilityMatrix["gpu.clock"] =
-                    if (isRoot) CapabilityState.SUPPORTED else CapabilityState.REQUIRES_ROOT
+                    if (isRoot) CapabilityState.SUPPORTED else CapabilityState.REQUIRE_ROOT
                 capabilityMatrix["thermal.control"] =
-                    if (isRoot) CapabilityState.SUPPORTED else CapabilityState.REQUIRES_ROOT
+                    if (isRoot) CapabilityState.SUPPORTED else CapabilityState.REQUIRE_ROOT
                 bindShell()
             } else {
                 capabilityMatrix["shizuku"] = CapabilityState.UNAVAILABLE
