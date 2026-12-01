@@ -20,10 +20,12 @@ class WindowsDiagnosticsTest {
     @Test fun `windows telemetry uses real values and bounds utilization`() {
         val sample = WindowsTelemetryCollector.snapshot()
         if (System.getProperty("os.name", "").startsWith("Windows", ignoreCase = true)) {
-            assertNotNull(sample.ramTotalBytes)
-            assertTrue(sample.ramTotalBytes!! > 0L)
-            assertTrue(sample.ramUsedBytes == null || sample.ramUsedBytes in 0..sample.ramTotalBytes!!)
-            assertTrue(sample.cpuUtilPercent == null || sample.cpuUtilPercent in 0.0..100.0)
+            val totalRam = requireNotNull(sample.ramTotalBytes)
+            val ramUsed = sample.ramUsedBytes
+            val cpuUtil = sample.cpuUtilPercent
+            assertTrue(totalRam > 0L)
+            assertTrue(ramUsed == null || ramUsed in 0L..totalRam)
+            assertTrue(cpuUtil == null || cpuUtil in 0.0..100.0)
             assertEquals(null, sample.fps) // FPS is unavailable without a verified frame source.
         }
     }
