@@ -51,6 +51,7 @@ fun PeakBottomNavigation(
     items: List<NavDestination>,
     selected: Int,
     onDestinationSelected: (Int) -> Unit,
+    onSettingsClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -72,7 +73,7 @@ fun PeakBottomNavigation(
                     onClick = { onDestinationSelected(index) }
                 )
             }
-            SettingsGear()
+            SettingsGear(onSettingsClick)
         }
     }
 }
@@ -100,8 +101,8 @@ private fun NavItem(item: NavDestination, selected: Boolean, onClick: () -> Unit
 }
 
 @Composable
-private fun SettingsGear() {
-    IconButton(onClick = { /* open settings */ }) {
+private fun SettingsGear(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
         Icon(
             imageVector = androidx.compose.material.icons.Icons.Default.Settings,
             contentDescription = "Settings",
@@ -117,6 +118,7 @@ enum class NavDestination(val label: String) {
 @Composable
 fun PeakNavigationShell(
     modifier: Modifier = Modifier,
+    onSettingsClick: () -> Unit = {},
     content: @Composable (NavDestination) -> Unit
 ) {
     var selected by rememberSaveable { mutableStateOf(NavDestination.HOME.ordinal) }
@@ -126,6 +128,7 @@ fun PeakNavigationShell(
             items = NavDestination.values().toList(),
             selected = selected,
             onDestinationSelected = { selected = it },
+            onSettingsClick = onSettingsClick,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )
     }

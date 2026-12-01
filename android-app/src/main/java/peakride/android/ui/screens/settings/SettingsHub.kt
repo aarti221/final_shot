@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
@@ -47,8 +49,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun SettingsHub(modifier: Modifier = Modifier) {
-    Column(modifier = modifier.fillMaxSize().padding(16.dp)) {
+fun SettingsHub(modifier: Modifier = Modifier, onOpenCategory: (String) -> Unit = {}) {
+    Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("SETTINGS", style = MaterialTheme.typography.headlineSmall.copy(
             fontSize = PeakTokens.Type.Headline, color = Color.AccentPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
         ))
@@ -75,15 +77,15 @@ fun SettingsHub(modifier: Modifier = Modifier) {
             "About" to "Version, licenses, privacy, terms, changelog"
         )
         for ((title, desc) in categories) {
-            SettingCategoryCard(title = title, description = desc)
+            SettingCategoryCard(title = title, description = desc, onClick = { onOpenCategory(title) })
         }
     }
 }
 
 @Composable
-private fun SettingCategoryCard(title: String, description: String) {
+private fun SettingCategoryCard(title: String, description: String, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable(onClick = onClick),
         colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = Color.SurfaceGlassLight),
         border = BorderStroke(1.dp, Color.GlassBorder)
     ) {
@@ -100,7 +102,7 @@ private fun SettingCategoryCard(title: String, description: String) {
                     color = Color.TextSecondary
                 ))
             }
-            androidx.compose.material3.IconButton(onClick = { /* open category */ }) {
+            androidx.compose.material3.IconButton(onClick = onClick) {
                 androidx.compose.material3.Icon(
                     imageVector = androidx.compose.material.icons.Icons.Filled.ChevronRight,
                     contentDescription = null,
