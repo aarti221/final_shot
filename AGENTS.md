@@ -37,3 +37,33 @@
 - Unsupported capabilities display "Unavailable"; never invent data or percentages
 - No fake RAM boosters, fake FPS multipliers, or placebo optimizations
 - All performance claims must come from actual measured telemetry
+
+## Architecture Rules
+- Shared intelligence lives in the shared core modules; platform backends implement capability interfaces only
+- Feature gating goes through EntitlementManager.canUse(FEATURE_ID); no scattered plan checks
+- Platform backends (Android/Windows/Shizuku) must not contain shared business logic
+
+## Shizuku Rules
+- Shizuku is optional; never treated as unlimited root
+- Fail closed when service/permission/binder unavailable
+- Only allowlisted, verified operations (typed allowlist, validated args, timeout, rollback)
+- Shizuku optimization flows must run through SafetyGuard transactions
+
+## Root Rules
+- Root is optional; normal PeakRide works without root
+- Fail closed; only allowlisted safe operations; never disable thermal protection; no arbitrary shell
+
+## UI Rules
+- PeakRide must remain smooth (60 FPS min); glass surfaces must not fake blur
+- No over-animation; every action has feedback; destructive actions require confirmation
+- Visual quality engine reduces effects under load; responsiveness never sacrificed
+
+## Monetization Rules
+- Safety features (thermal protection, rollback, essential telemetry, basic diagnostics) are never paywalled
+- Safety beats peak performance in decision order
+- Entitlements resolve via subscription + coupon + owner; owner has highest priority
+
+## Security Rules
+- No master secrets or payment keys in client; production server-side coupon validation
+- No arbitrary shell from untrusted input; allowlist; validate; least privilege
+- No fake permission states, telemetry, optimizations; unsupported = unavailable/LIMITED

@@ -57,10 +57,20 @@ object RootManager {
         else CapabilityState.SUPPORTED
     }
 
-    /** Only safe, supported advanced capabilities when root is granted. */
+    /**
+     * Only safe, supported advanced capabilities when root is granted.
+     *
+     * Fail closed: no root operation may report success until it has actually been applied,
+     * verified and made reversible. Thermal protection is never disabled by any root
+     * operation, and no arbitrary shell input is accepted.
+     */
     fun applySafeRootOptimization(capabilityId: String, action: String): Boolean {
         if (detect() != CapabilityState.SUPPORTED) return false
+        if (capabilityId.isBlank() || action.isBlank()) return false
         // Never disable fundamental thermal protection. No arbitrary shell.
-        return true
+        if (action.contains("thermal", ignoreCase = true) || action.contains("cooler", ignoreCase = true)) return false
+        // The verified root operation backend is not implemented yet; fail closed and
+        // never report a fake applied state.
+        return false
     }
 }
