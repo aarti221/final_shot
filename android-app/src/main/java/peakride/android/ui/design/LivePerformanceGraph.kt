@@ -93,12 +93,12 @@ fun LivePerformanceGraph(
                 Canvas(modifier = Modifier.fillMaxWidth().height(140.dp)) {
                     val w = size.width
                     val h = size.height
-                    val maxV = points.max()
-                    val minV = points.min()
+                    val maxV = points.maxOrNull() ?: 1f
+                    val minV = points.minOrNull() ?: 0f
                     val range = (maxV - minV).coerceAtLeast(1f)
                     fun y(v: Float): Float = h - ((v - minV) / range) * h
-                    val maxIdx = points.indices.maxBy { points[it] }
-                    val minIdx = points.indices.minBy { points[it] }
+                    val maxIdx = points.indices.maxByOrNull { points[it] } ?: 0
+                    val minIdx = points.indices.minByOrNull { points[it] } ?: 0
                     var prevX = 0f
                     var prevY = y(points[0])
                     val step = (w / (points.size - 1).coerceAtLeast(1)).coerceAtLeast(1f)
@@ -137,14 +137,14 @@ fun LivePerformanceGraph(
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
-                    text = "PEAK ${String.format(java.util.Locale.ROOT, "%.0f", points.max())}",
+                    text = "PEAK ${String.format(java.util.Locale.ROOT, "%.0f", points.maxOrNull() ?: 0f)}",
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontSize = PeakTokens.Type.Caption,
                         color = Color.Success
                     )
                 )
                 Text(
-                    text = "MIN ${String.format(java.util.Locale.ROOT, "%.0f", points.min())}",
+                    text = "MIN ${String.format(java.util.Locale.ROOT, "%.0f", points.minOrNull() ?: 0f)}",
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontSize = PeakTokens.Type.Caption,
                         color = Color.Danger
