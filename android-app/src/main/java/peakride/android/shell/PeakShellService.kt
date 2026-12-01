@@ -25,7 +25,8 @@ class PeakShellService : IPeakShell.Stub() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
                 exited = process.waitFor(EXEC_TIMEOUT_MS, TimeUnit.MILLISECONDS)
             } else {
-                exited = process.waitFor()
+                // Pre-O_MR1 there is no timed wait; fail closed as a timeout.
+                exited = false
             }
             if (!exited) {
                 process.destroyForcibly()
