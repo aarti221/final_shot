@@ -42,7 +42,11 @@ class MacroEngine {
     fun play(macro: Macro, execute: (Macro) -> Boolean, times: Int = 1, speed: Double = 1.0): Boolean {
         if (!canPlay(macro)) return false
         var ok = true
-        times.coerceAtLeast(1).times { if (execute(macro) == false) ok = false }
+        var count = times.coerceAtLeast(1)
+        while (count > 0) {
+            if (execute(macro) == false) ok = false
+            count = count - 1
+        }
         return ok
     }
 }
