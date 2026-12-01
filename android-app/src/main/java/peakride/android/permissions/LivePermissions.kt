@@ -95,10 +95,10 @@ object LivePermissions {
         if (peakride.android.shizuku.ShizukuManager.isAvailable) PermissionState.GRANTED
         else PermissionState.UNAVAILABLE
 
-    private fun rootState(): PermissionState =
-        try {
-            if (peakride.android.shizuku.ShizukuManager.isRoot) return PermissionState.GRANTED
-            when (peakride.android.root.RootManager.detect()) {
+    private fun rootState(): PermissionState {
+        return try {
+            if (peakride.android.shizuku.ShizukuManager.isRoot) PermissionState.GRANTED
+            else when (peakride.android.root.RootManager.detect()) {
                 peakride.core.entitlement.CapabilityState.SUPPORTED -> PermissionState.GRANTED
                 peakride.core.entitlement.CapabilityState.REQUIRE_ROOT -> PermissionState.REQUIRES_ROOT
                 peakride.core.entitlement.CapabilityState.REQUIRE_SHIZUKU -> PermissionState.REQUIRES_SHIZUKU
@@ -109,4 +109,5 @@ object LivePermissions {
         } catch (e: Throwable) {
             PermissionState.UNAVAILABLE
         }
+    }
 }

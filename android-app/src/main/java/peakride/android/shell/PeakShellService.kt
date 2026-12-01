@@ -1,0 +1,35 @@
+package peakride.android.shell
+
+import java.util.concurrent.TimeUnit
+
+/**
+ * Runs only inside Shizuku's user service process, with shell or root identity.
+ * It has no access to app-private data and executes no command that was not
+ * explicitly supplied by the catalog in the app process.
+ */
+class PeakShellService : IPeakShell.Stub() {
+    override fun exec(command: String): String {
+        return try {
+            val process = Runtime.getRuntime().exec(arrayOf("sh", "-c", command))
+            val exited = process.waitFor(EXEC_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            if (!exited) {
+                process.destroyForcibly()
+                encode(-1, "", "Command timed out")
+            } else {
+                val out = process.inputStream.bufferedReader().use { it.readText() }
+                val err = process.errorStream.bufferedReader().use { it.readText() }
+                encode(process.exitValue(), out, err)
+            }
+        } catch (t: Throwable) {
+            encode(-1, "", t.message ?: "Execution failed")
+        }
+    }
+
+    private fun encode(exit: Int, out: String, err: String): String =
+        "$exit$SEP$out$SEP$err"
+
+    companion object {
+        const val SEP = "\u0000"
+        const val EXEC_TIMEOUT_MS = 5000L
+    }
+}
