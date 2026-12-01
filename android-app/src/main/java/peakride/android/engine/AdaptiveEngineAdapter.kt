@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.sp
 
 /** Android bridge to shared adaptive engine. Real adapter; no fake results. */
 class AdaptiveEngineAdapter(private val profile: DevicePerformanceProfile) {
-    fun decide(snapshot: TelemetrySnapshot): AdaptiveEngine.Decision {
+    fun decide(snapshot: TelemetrySnapshot, gameForeground: Boolean): AdaptiveEngine.Decision {
         val assessment = peakride.core.performance.BottleneckAnalyzer.analyze(snapshot)
         val supported: (String) -> Boolean = { id ->
             profile.capabilities.firstOrNull { it.id == id }?.state == peakride.core.entitlement.CapabilityState.SUPPORTED
@@ -68,7 +68,7 @@ class AdaptiveEngineAdapter(private val profile: DevicePerformanceProfile) {
             thermalHot = thermalState == peakride.core.thermal.ThermalState.HOT ||
                 thermalState == peakride.core.thermal.ThermalState.THERMAL_LIMITING,
             batteryLow = (snapshot.batteryPercent ?: 100.0) < 20.0,
-            gameForeground = true,
+            gameForeground = gameForeground,
             capabilitySupported = supported
         )
     }

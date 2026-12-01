@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -62,6 +63,7 @@ class MainActivity : ComponentActivity() {
                     val engine = remember(profile) { AdaptiveEngineAdapter(profile) }
                     var route by remember { mutableStateOf("home") }
                     var selectedSetting by remember { mutableStateOf<String?>(null) }
+                    var selectedTab by rememberSaveable { mutableIntStateOf(NavDestination.HOME.ordinal) }
                     var showOnboarding by remember { mutableStateOf(false) }
                     BackHandler(enabled = route != "home" || selectedSetting != null) {
                         if (selectedSetting != null) selectedSetting = null else route = "home"
@@ -72,10 +74,16 @@ class MainActivity : ComponentActivity() {
                         when (route) {
                             "home" -> PeakNavigationShell(
                                 modifier = Modifier.fillMaxSize(),
+                                selected = NavDestination.values()[selectedTab.coerceIn(NavDestination.values().indices)],
+                                onDestinationSelected = { selectedTab = it.ordinal },
                                 onSettingsClick = { route = "settings" },
                                 content = { destination ->
                                     when (destination) {
-                                        NavDestination.HOME -> HomeScreen(profile = profile, engine = engine)
+                                        NavDestination.HOME -> HomeScreen(
+                                            profile = profile,
+                                            engine = engine,
+                                            onNavigate = { selectedTab = it.ordinal }
+                                        )
                                         NavDestination.GAMES -> GamesScreen()
                                         NavDestination.PERFORMANCE -> PerformanceScreen()
                                         NavDestination.REPORTS -> ReportsScreen()
