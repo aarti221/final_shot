@@ -47,7 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun SessionReportsScreen(modifier: Modifier = Modifier, reports: List<SessionReport> = emptyList()) {
+fun SessionReportsScreen(modifier: Modifier = Modifier, reports: List<SessionReport> = emptyList(), onOpen: (SessionReport) -> Unit = {}) {
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
         Text("SESSION REPORTS", style = MaterialTheme.typography.headlineSmall.copy(
             color = Color.AccentPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
@@ -59,14 +59,14 @@ fun SessionReportsScreen(modifier: Modifier = Modifier, reports: List<SessionRep
             Text("Launch a game to start collecting performance history.", style = MaterialTheme.typography.bodySmall.copy(color = Color.TextMuted))
         } else {
             reports.forEach { report ->
-                ReportCard(report)
+                ReportCard(report, onOpen)
             }
         }
     }
 }
 
 @Composable
-private fun ReportCard(report: SessionReport) {
+private fun ReportCard(report: SessionReport, onOpen: (SessionReport) -> Unit = {}) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -76,7 +76,7 @@ private fun ReportCard(report: SessionReport) {
             Text(text = report.gameName ?: "Unknown Game", style = MaterialTheme.typography.bodyMedium.copy(color = Color.TextPrimary))
             Text(text = "${report.durationMs / 1000 / 60}m · Score ${report.performanceScore}", style = MaterialTheme.typography.bodySmall.copy(color = Color.TextSecondary))
         }
-        androidx.compose.material3.TextButton(onClick = { /* open full report */ }) {
+        androidx.compose.material3.TextButton(onClick = { onOpen(report) }) {
             Text(text = "VIEW")
         }
     }

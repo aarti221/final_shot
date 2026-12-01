@@ -95,7 +95,14 @@ object LivePermissions {
 
     private fun rootState(): PermissionState =
         try {
-            peakride.android.root.RootManager.detect()
+            when (peakride.android.root.RootManager.detect()) {
+                peakride.core.entitlement.CapabilityState.SUPPORTED -> PermissionState.GRANTED
+                peakride.core.entitlement.CapabilityState.REQUIRE_ROOT -> PermissionState.REQUIRES_ROOT
+                peakride.core.entitlement.CapabilityState.REQUIRE_SHIZUKU -> PermissionState.REQUIRES_SHIZUKU
+                peakride.core.entitlement.CapabilityState.REQUIRES_PERMISSION -> PermissionState.REQUIRES_SETTINGS
+                peakride.core.entitlement.CapabilityState.LIMITED -> PermissionState.GRANTED
+                else -> PermissionState.UNAVAILABLE
+            }
         } catch (e: Throwable) {
             PermissionState.UNAVAILABLE
         }
