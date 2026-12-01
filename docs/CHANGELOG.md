@@ -10,4 +10,5 @@
 - Add monetization, subscriptions, coupons agent skills.
 - Complete AGENTS.md with architecture/shizuku/root/ui/monetization/security rules.
 - CI fixes: pass QuickAction primary flag (HomeScreen), guard NotificationManager behind API 24, guard Process.waitFor/destroyForcibly behind API 26.
+- Add MacroEngine (recording/playback validation) and tests (macro, BlueStacks-style).
 
