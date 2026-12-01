@@ -44,12 +44,13 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import peakride.android.settings.rememberSetting
 
 @Composable
 fun VisualLab(modifier: Modifier = Modifier) {
-    var glassType by remember { mutableStateOf("Liquid") }
-    var blur by remember { mutableStateOf(0.6f) }
-    var opacity by remember { mutableStateOf(0.85f) }
+    var glassType by rememberSetting("visuallab.glassType", "Liquid")
+    var blur by rememberSetting("visuallab.blur", 0.6f)
+    var opacity by rememberSetting("visuallab.opacity", 0.85f)
 
     Column(modifier = modifier.fillMaxSize().padding(16.dp)) {
         Text("PEAKRIDE VISUAL LAB", style = MaterialTheme.typography.headlineSmall.copy(

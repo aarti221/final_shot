@@ -69,7 +69,24 @@ fun PerformanceScreen(modifier: Modifier = Modifier) {
             DeviceRow("Charging", t.charging?.let { if (it) "Yes" else "No" } ?: NA)
         }
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
-        Text("Game frame rate, GPU load, packet loss and per-sensor temperatures are reported as Unavailable on this build because Android does not expose them to unprivileged apps.", style = MaterialTheme.typography.bodySmall.copy(color = Color.TextMuted))
+        Text("FRAME TIMING", style = MaterialTheme.typography.bodySmall.copy(color = Color.AccentPrimary))
+        Spacer(modifier = Modifier.height(PeakTokens.Spacing.Sm))
+        Column(verticalArrangement = Arrangement.spacedBy(PeakTokens.Spacing.Sm)) {
+            DeviceRow("Average FPS", t.fps.fps())
+            DeviceRow("Frame time", t.frameTimeMs.milliseconds())
+            DeviceRow("1% low frame", t.frameP1LowMs.milliseconds())
+            DeviceRow("0.1% low frame", t.frameP01LowMs.milliseconds())
+            DeviceRow("Stutters", t.frameStutterCount?.toString() ?: NA)
+        }
+        Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
+        Text(
+            if (t.frameDataAvailable) {
+                "Frame timing is read from dumpsys gfxinfo via Shizuku while a detected game is in the foreground."
+            } else {
+                "Frame timing needs Shizuku permission and a detected foreground game. Without them it stays Unavailable — no estimates are shown."
+            },
+            style = MaterialTheme.typography.bodySmall.copy(color = Color.TextMuted)
+        )
     }
 }
 

@@ -76,8 +76,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        peakride.android.shizuku.ShizukuManager.verifyService()
+        LiveMetrics.onShizukuChanged(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        peakride.android.shizuku.ShizukuManager.verifyService()
         LiveMetrics.refresh(this)
         LivePermissions.refresh(this)
         metricsHandler.post(metricsTicker)

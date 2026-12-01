@@ -5,6 +5,11 @@ data class TelemetrySnapshot(
     val timestampMs: Long = System.currentTimeMillis(),
     val fps: Double? = null,
     val frameTimeMs: Double? = null,
+    /** Real per-frame statistics. Null when gfxinfo cannot be read (no Shizuku / no game). */
+    val frameP1LowMs: Double? = null,
+    val frameP01LowMs: Double? = null,
+    val frameStutterCount: Int? = null,
+    val frameDataAvailable: Boolean = false,
     val cpuUtilPercent: Double? = null,
     val gpuUtilPercent: Double? = null,
     val cpuFreqMhz: Double? = null,

@@ -17,6 +17,9 @@ internal fun Float?.hertz(): String =
 internal fun Double?.milliseconds(): String =
     this?.let { String.format(java.util.Locale.ROOT, "%.1f ms", it) } ?: NA
 
+internal fun Double?.fps(): String =
+    this?.let { String.format(java.util.Locale.ROOT, "%.1f FPS", it) } ?: NA
+
 internal fun TelemetrySnapshot.ramUsedPercent(): String {
     val total = ramTotalBytes ?: return NA
     val used = ramUsedBytes ?: return NA

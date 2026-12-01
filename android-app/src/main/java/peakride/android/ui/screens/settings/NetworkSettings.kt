@@ -44,11 +44,12 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import peakride.android.settings.rememberSetting
 
 @Composable
 fun NetworkSettings(modifier: Modifier = Modifier) {
-    var monitoring by remember { mutableStateOf(true) }
-    var alerts by remember { mutableStateOf(true) }
+    var monitoring by rememberSetting("network.monitoring", true)
+    var alerts by rememberSetting("network.alerts", true)
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
         Text("NETWORK", style = MaterialTheme.typography.headlineSmall.copy(color = Color.AccentPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))

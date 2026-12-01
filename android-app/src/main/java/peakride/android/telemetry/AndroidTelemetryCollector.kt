@@ -15,17 +15,21 @@ import peakride.core.telemetry.TelemetrySnapshot
  */
 object AndroidTelemetryCollector {
 
-    fun snapshot(context: Context): TelemetrySnapshot {
+    fun snapshot(context: Context, gamePackage: String? = null): TelemetrySnapshot {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val mem = ActivityManager.MemoryInfo()
         am.getMemoryInfo(mem)
 
         val battery = readBattery(context)
+        // Frame data comes only from a real gfxinfo read through Shizuku. No estimates.
+        val frames = FrameStatsCollector.collect(gamePackage)
         return TelemetrySnapshot(
-            // FPS and frame time are not observable from a third-party app without root or
-            // game integration; they stay null so the UI reports "Unavailable".
-            fps = null,
-            frameTimeMs = null,
+            fps = frames?.averageFps,
+            frameTimeMs = frames?.medianFrameMs,
+            frameP1LowMs = frames?.onePercentLowMs,
+            frameP01LowMs = frames?.pointOnePercentLowMs,
+            frameStutterCount = frames?.stutterCount,
+            frameDataAvailable = frames != null,
             cpuUtilPercent = readCpuUtil(),
             gpuUtilPercent = null, // GPU load is not exposed to unprivileged apps.
             cpuFreqMhz = null,
@@ -85,19 +89,24 @@ object AndroidTelemetryCollector {
         null
     }
 
+    private var previousCpu: Pair<Long, Long>? = null
+
+    /** Current utilisation from the delta between two /proc/stat reads, not a boot average. */
     private fun readCpuUtil(): Double? {
         return try {
-            val lines = java.io.File("/proc/stat").readLines()
-            val first = lines.firstOrNull { it.startsWith("cpu ") } ?: return null
-            val parts = first.substring(4).trim().split(Regex("\\s+")).map { it.toLong() }
-            if (parts.size < 4) return null
-            val user = parts[0]
-            val nice = parts[1]
-            val system = parts[2]
-            val idle = parts[3]
-            val total = user + nice + system + idle
-            if (total <= 0L) return null
-            (100.0 * (user + nice + system) / total).coerceIn(0.0, 100.0)
+            val first = java.io.File("/proc/stat").readLines().firstOrNull { it.startsWith("cpu ") }
+                ?: return null
+            val p = first.substring(4).trim().split(Regex("\\s+")).map { it.toLong() }
+            if (p.size < 4) return null
+            val active = p[0] + p[1] + p[2] + (p.getOrNull(5) ?: 0L) // user+nice+system+steal
+            val idle = p[3] + (p.getOrNull(4) ?: 0L)                  // idle+iowait
+            val total = active + idle
+            val prev = previousCpu
+            previousCpu = total to idle
+            if (prev == null || total <= prev.first) return null
+            val deltaTotal = total - prev.first
+            val deltaIdle = idle - prev.second
+            (100.0 * (deltaTotal - deltaIdle) / deltaTotal).coerceIn(0.0, 100.0)
         } catch (e: Exception) {
             null
         }
@@ -116,9 +125,16 @@ object LiveMetrics {
 
     fun refresh(context: Context) {
         val app = context.applicationContext
-        mutable.value = AndroidTelemetryCollector.snapshot(app)
         if (detector == null) detector = peakride.android.gamedetection.AndroidGameDetector(app)
         // Returns null when Usage Access is not granted or the foreground app is not a game.
-        mutableGame.value = detector?.currentForegroundGame()
+        val game = detector?.currentForegroundGame()
+        mutableGame.value = game
+        mutable.value = AndroidTelemetryCollector.snapshot(app, game?.packageOrExecutable)
+    }
+
+    /** Call after Shizuku permission changes so frame data becomes available immediately. */
+    fun onShizukuChanged(context: Context) {
+        peakride.android.shizuku.ShizukuManager.verifyService()
+        refresh(context)
     }
 }

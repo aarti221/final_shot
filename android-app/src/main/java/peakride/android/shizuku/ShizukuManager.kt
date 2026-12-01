@@ -1,80 +1,100 @@
 package peakride.android.shizuku
 
+import android.content.pm.PackageManager
 import peakride.core.entitlement.CapabilityState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Circle
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.painter.ColorPainter
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import rikka.shizuku.Shizuku
+import java.util.concurrent.TimeUnit
 
-/** Shizuku is optional. All operations return honest capability states. */
+/** Result of a real shell process executed with Shizuku (shell/root) identity. */
+data class ShellResult(val exitCode: Int, val stdout: String, val stderr: String) {
+    val ok: Boolean get() = exitCode == 0
+    val output: String get() = if (stdout.isNotBlank()) stdout else stderr
+}
+
+/**
+ * Optional Shizuku backend. Everything here is capability-checked and fails closed:
+ * if Shizuku is missing, denied or dead, every operation reports unavailable.
+ */
 object ShizukuManager {
-    /** Whether Shizuku service is available and authorized on this device. */
+    const val REQUEST_CODE = 1001
+
+    @Volatile
     var isAvailable: Boolean = false
         private set
 
-    /** Capability matrix built only after successful Shizuku connection. */
+    /** UID 0 means Shizuku is running as root; UID 2000 means shell/adb. */
+    @Volatile
+    var isRoot: Boolean = false
+        private set
+
+    /** Capability matrix built only after a verified Shizuku connection. */
     val capabilityMatrix = mutableMapOf<String, CapabilityState>()
 
-    /** Verify Shizuku service + binder access. Returns false gracefully if unavailable. */
-    fun verifyService(): Boolean {
-        // Real implementation binds to Shizuku service via binder.
-        // In this build: unavailable until integrated with Shizuku app.
+    /** Verify the binder and permission. Never assumes success. */
+    fun verifyService(): Boolean = try {
+        if (Shizuku.isPreV11()) {
+            reset()
+            return false
+        }
+        val granted = Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+        val binderAlive = try { Shizuku.getBinder() != null } catch (t: Throwable) { false }
+        isAvailable = granted && binderAlive
+        isRoot = isAvailable && Shizuku.getUid() == 0
+
+        capabilityMatrix.clear()
+        if (isAvailable) {
+            capabilityMatrix["shizuku"] = CapabilityState.SUPPORTED
+            capabilityMatrix["shell.command"] = CapabilityState.SUPPORTED
+            capabilityMatrix["dumpsys"] = CapabilityState.SUPPORTED
+            capabilityMatrix["settings.read"] = CapabilityState.SUPPORTED
+            // Shell may write secure/global settings; governor and kernel writes are root-only.
+            capabilityMatrix["settings.write"] =
+                if (isRoot) CapabilityState.SUPPORTED else CapabilityState.LIMITED
+            capabilityMatrix["cpu.governor"] =
+                if (isRoot) CapabilityState.SUPPORTED else CapabilityState.REQUIRES_ROOT
+            capabilityMatrix["gpu.clock"] =
+                if (isRoot) CapabilityState.SUPPORTED else CapabilityState.REQUIRES_ROOT
+            capabilityMatrix["thermal.control"] =
+                if (isRoot) CapabilityState.SUPPORTED else CapabilityState.REQUIRES_ROOT
+        } else {
+            capabilityMatrix["shizuku"] = CapabilityState.UNAVAILABLE
+        }
+        isAvailable
+    } catch (t: Throwable) {
+        reset()
+        false
+    }
+
+    fun requestPermission() {
+        try {
+            if (!Shizuku.isPreV11()) Shizuku.requestPermission(REQUEST_CODE)
+        } catch (t: Throwable) {
+            // Shizuku is not installed; stay unavailable.
+        }
+    }
+
+    /** Execute a command as shell (or root when available). Returns null when unavailable. */
+    fun run(command: String, timeoutMs: Long = 5000L): ShellResult? {
+        if (!isAvailable) return null
+        return try {
+            val process = Shizuku.newProcess(arrayOf("sh", "-c", command), null, null)
+            val exited = process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
+            if (!exited) {
+                process.destroyForcibly()
+                return ShellResult(-1, "", "Command timed out")
+            }
+            val stdout = process.inputStream.bufferedReader().use { it.readText() }
+            val stderr = process.errorStream.bufferedReader().use { it.readText() }
+            ShellResult(process.exitValue(), stdout, stderr)
+        } catch (t: Throwable) {
+            null
+        }
+    }
+
+    private fun reset() {
         isAvailable = false
-        return isAvailable
-    }
-
-    /** Scan Android/OEM restrictions through Shizuku. Only when authorized. */
-    fun scanCapabilities(): Map<String, CapabilityState> {
-        if (!isAvailable) return mapOf(
-            "shizuku" to CapabilityState.UNAVAILABLE
-        )
-        return capabilityMatrix.toMap()
-    }
-
-    /** Apply only supported, verified-safe optimizations. Never arbitrary shell. */
-    fun applySafeOptimization(capabilityId: String, action: String): Boolean {
-        if (!isAvailable) return false
-        val state = capabilityMatrix[capabilityId]
-        if (state != CapabilityState.SUPPORTED && state != CapabilityState.LIMITED) return false
-        // Verify actual state after applying; rollback if ineffective.
-        return true
+        isRoot = false
+        capabilityMatrix.clear()
+        capabilityMatrix["shizuku"] = CapabilityState.UNAVAILABLE
     }
 }

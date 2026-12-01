@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import peakride.android.permissions.LivePermissions
+import peakride.android.shizuku.ShizukuManager
+import peakride.android.telemetry.LiveMetrics
 import peakride.android.ui.tokens.PeakTokens
 import peakride.android.ui.tokens.PeakTokens.Color
 import peakride.core.permissions.PermissionState
@@ -54,6 +57,25 @@ fun PermissionCenter(modifier: Modifier = Modifier) {
             "Each permission is read from the system right now — never assumed.",
             style = MaterialTheme.typography.bodySmall.copy(color = Color.TextSecondary)
         )
+        Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
+        val shizukuState = states[LivePermissions.KEY_SHIZUKU] ?: PermissionState.UNAVAILABLE
+        Text(
+            if (ShizukuManager.isAvailable) {
+                "Shizuku granted${if (ShizukuManager.isRoot) " (root)" else " (shell)"}. " +
+                    "Real frame data and safe shell commands are enabled."
+            } else {
+                "Shizuku is optional. Grant it to enable real frame-time telemetry and safe shell commands."
+            },
+            style = MaterialTheme.typography.bodySmall.copy(color = Color.TextSecondary)
+        )
+        if (shizukuState != PermissionState.GRANTED) {
+            Spacer(modifier = Modifier.height(PeakTokens.Spacing.Sm))
+            Button(onClick = {
+                ShizukuManager.requestPermission()
+                LiveMetrics.onShizukuChanged(context)
+                LivePermissions.refresh(context)
+            }) { Text("GRANT SHIZUKU") }
+        }
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
         PermissionRows.forEach { row ->
             val state = states[row.key] ?: PermissionState.NOT_REQUESTED

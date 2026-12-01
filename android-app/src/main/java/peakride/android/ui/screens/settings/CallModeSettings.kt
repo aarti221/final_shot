@@ -44,10 +44,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import peakride.android.settings.rememberSetting
 
 @Composable
 fun CallModeSettings(modifier: Modifier = Modifier) {
-    var callMode by remember { mutableStateOf(false) }
+    var callMode by rememberSetting("callmode.callMode", false)
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
         Text("GAMING CALL MODE", style = MaterialTheme.typography.headlineSmall.copy(color = Color.AccentPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))

@@ -44,13 +44,14 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import peakride.android.settings.rememberSetting
 
 @Composable
 fun MemorySettings(modifier: Modifier = Modifier) {
-    var adaptiveMem by remember { mutableStateOf(true) }
-    var pressureMon by remember { mutableStateOf(true) }
-    var bgMgmt by remember { mutableStateOf(true) }
-    var gamePriority by remember { mutableStateOf(true) }
+    var adaptiveMem by rememberSetting("memory.adaptiveMem", true)
+    var pressureMon by rememberSetting("memory.pressureMon", true)
+    var bgMgmt by rememberSetting("memory.bgMgmt", true)
+    var gamePriority by rememberSetting("memory.gamePriority", true)
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
         Text("MEMORY", style = MaterialTheme.typography.headlineSmall.copy(color = Color.AccentPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))

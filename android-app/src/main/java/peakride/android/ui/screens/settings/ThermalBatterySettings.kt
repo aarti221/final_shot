@@ -44,13 +44,14 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import peakride.android.settings.rememberSetting
 
 @Composable
 fun ThermalBatterySettings(modifier: Modifier = Modifier) {
-    var thermalProt by remember { mutableStateOf(true) }
-    var adaptiveThermal by remember { mutableStateOf(true) }
-    var batteryAware by remember { mutableStateOf(true) }
-    var coolerMode by remember { mutableStateOf(false) }
+    var thermalProt by rememberSetting("thermalbattery.thermalProt", true)
+    var adaptiveThermal by rememberSetting("thermalbattery.adaptiveThermal", true)
+    var batteryAware by rememberSetting("thermalbattery.batteryAware", true)
+    var coolerMode by rememberSetting("thermalbattery.coolerMode", false)
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
         Text("THERMAL & BATTERY", style = MaterialTheme.typography.headlineSmall.copy(color = Color.AccentPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))

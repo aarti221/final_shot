@@ -44,14 +44,15 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import peakride.android.settings.rememberSetting
 
 @Composable
 fun AdaptiveEngineSettings(modifier: Modifier = Modifier) {
-    var adaptive by remember { mutableStateOf(true) }
-    var autoOpt by remember { mutableStateOf(true) }
-    var rollback by remember { mutableStateOf(true) }
-    var learning by remember { mutableStateOf(true) }
-    var sustainable by remember { mutableStateOf(true) }
+    var adaptive by rememberSetting("adaptiveengine.adaptive", true)
+    var autoOpt by rememberSetting("adaptiveengine.autoOpt", true)
+    var rollback by rememberSetting("adaptiveengine.rollback", true)
+    var learning by rememberSetting("adaptiveengine.learning", true)
+    var sustainable by rememberSetting("adaptiveengine.sustainable", true)
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
         Text("ADAPTIVE ENGINE", style = MaterialTheme.typography.headlineSmall.copy(color = Color.AccentPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))

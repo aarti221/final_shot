@@ -29,6 +29,8 @@ object LivePermissions {
 
     fun refresh(context: Context) {
         val app = context.applicationContext
+        // Refresh the real Shizuku binder state before reporting it.
+        peakride.android.shizuku.ShizukuManager.verifyService()
         val result = mapOf(
             KEY_OVERLAY to overlayState(app),
             KEY_USAGE to usageState(app),
@@ -95,6 +97,7 @@ object LivePermissions {
 
     private fun rootState(): PermissionState =
         try {
+            if (peakride.android.shizuku.ShizukuManager.isRoot) return PermissionState.GRANTED
             when (peakride.android.root.RootManager.detect()) {
                 peakride.core.entitlement.CapabilityState.SUPPORTED -> PermissionState.GRANTED
                 peakride.core.entitlement.CapabilityState.REQUIRE_ROOT -> PermissionState.REQUIRES_ROOT

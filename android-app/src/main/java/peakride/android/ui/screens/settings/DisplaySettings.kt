@@ -44,15 +44,16 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import peakride.android.settings.rememberSetting
 
 @Composable
 fun DisplaySettings(modifier: Modifier = Modifier) {
-    var smoothness by remember { mutableStateOf(true) }
-    var adaptiveRefresh by remember { mutableStateOf(true) }
-    var adaptiveRendering by remember { mutableStateOf(true) }
-    var touchResp by remember { mutableStateOf(true) }
-    var framePacing by remember { mutableStateOf(true) }
-    var animationOpt by remember { mutableStateOf(true) }
+    var smoothness by rememberSetting("display.smoothness", true)
+    var adaptiveRefresh by rememberSetting("display.adaptiveRefresh", true)
+    var adaptiveRendering by rememberSetting("display.adaptiveRendering", true)
+    var touchResp by rememberSetting("display.touchResp", true)
+    var framePacing by rememberSetting("display.framePacing", true)
+    var animationOpt by rememberSetting("display.animationOpt", true)
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
         Text("DISPLAY & SMOOTHNESS", style = MaterialTheme.typography.headlineSmall.copy(color = Color.AccentPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))

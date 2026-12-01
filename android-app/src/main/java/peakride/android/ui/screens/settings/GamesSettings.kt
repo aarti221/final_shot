@@ -44,14 +44,15 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import peakride.android.settings.rememberSetting
 
 @Composable
 fun GamesSettings(modifier: Modifier = Modifier) {
-    var autodetect by remember { mutableStateOf(true) }
-    var autostart by remember { mutableStateOf(true) }
-    var autoload by remember { mutableStateOf(true) }
-    var record by remember { mutableStateOf(true) }
-    var launchAnim by remember { mutableStateOf(true) }
+    var autodetect by rememberSetting("games.autodetect", true)
+    var autostart by rememberSetting("games.autostart", true)
+    var autoload by rememberSetting("games.autoload", true)
+    var record by rememberSetting("games.record", true)
+    var launchAnim by rememberSetting("games.launchAnim", true)
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
         Text("GAMES", style = MaterialTheme.typography.headlineSmall.copy(color = Color.AccentPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))

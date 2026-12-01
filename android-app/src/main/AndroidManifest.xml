@@ -15,6 +15,15 @@
         android:allowBackup="false"
         android:label="PeakRide"
         android:theme="@style/Theme.AppCompat.Light.NoActionBar">
+        <!-- Shizuku handshake. Optional: the app remains fully usable without it. -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

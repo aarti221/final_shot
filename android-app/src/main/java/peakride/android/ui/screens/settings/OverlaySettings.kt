@@ -44,15 +44,16 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import peakride.android.settings.rememberSetting
 
 @Composable
 fun OverlaySettings(modifier: Modifier = Modifier) {
-    var overlay by remember { mutableStateOf(true) }
-    var fps by remember { mutableStateOf(true) }
-    var frametime by remember { mutableStateOf(true) }
-    var cpu by remember { mutableStateOf(true) }
-    var gpu by remember { mutableStateOf(true) }
-    var ram by remember { mutableStateOf(true) }
+    var overlay by rememberSetting("overlay.overlay", true)
+    var fps by rememberSetting("overlay.fps", true)
+    var frametime by rememberSetting("overlay.frametime", true)
+    var cpu by rememberSetting("overlay.cpu", true)
+    var gpu by rememberSetting("overlay.gpu", true)
+    var ram by rememberSetting("overlay.ram", true)
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
         Text("OVERLAY", style = MaterialTheme.typography.headlineSmall.copy(color = Color.AccentPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))

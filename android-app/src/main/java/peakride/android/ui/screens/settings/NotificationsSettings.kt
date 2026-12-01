@@ -44,14 +44,15 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import peakride.android.settings.rememberSetting
 
 @Composable
 fun NotificationsSettings(modifier: Modifier = Modifier) {
-    var perf by remember { mutableStateOf(true) }
-    var thermal by remember { mutableStateOf(true) }
-    var session by remember { mutableStateOf(true) }
-    var opt by remember { mutableStateOf(true) }
-    var net by remember { mutableStateOf(true) }
+    var perf by rememberSetting("notifications.perf", true)
+    var thermal by rememberSetting("notifications.thermal", true)
+    var session by rememberSetting("notifications.session", true)
+    var opt by rememberSetting("notifications.opt", true)
+    var net by rememberSetting("notifications.net", true)
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
         Text("NOTIFICATIONS", style = MaterialTheme.typography.headlineSmall.copy(color = Color.AccentPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))

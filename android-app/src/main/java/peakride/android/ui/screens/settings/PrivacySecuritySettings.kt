@@ -44,12 +44,13 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import peakride.android.settings.rememberSetting
 
 @Composable
 fun PrivacySecuritySettings(modifier: Modifier = Modifier) {
-    var crash by remember { mutableStateOf(true) }
-    var anon by remember { mutableStateOf(true) }
-    var cloud by remember { mutableStateOf(false) }
+    var crash by rememberSetting("privacysecurity.crash", true)
+    var anon by rememberSetting("privacysecurity.anon", true)
+    var cloud by rememberSetting("privacysecurity.cloud", false)
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
         Text("PRIVACY & SECURITY", style = MaterialTheme.typography.headlineSmall.copy(color = Color.AccentPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))

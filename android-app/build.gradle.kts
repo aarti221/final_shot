@@ -25,6 +25,8 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // Shizuku API 13.x requires desugaring when minSdk is below 24.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     kotlinOptions {
@@ -43,6 +45,10 @@ android {
 
 dependencies {
     implementation(project(":core-common"))
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
+    // Shizuku (shell/root identity) is optional; the app works without it.
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
