@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -67,7 +68,7 @@ fun HomeScreen(
             Text("PEAKRIDE", style = MaterialTheme.typography.headlineMedium.copy(
                 fontSize = PeakTokens.Type.Headline, color = Color.AccentPrimary, fontWeight = FontWeight.ExtraBold
             ))
-            val state = if (engine != null) "● Adaptive Active" else "● Adaptive Standby"
+            val state = if (engine != null) "Adaptive: ready" else "Adaptive: unavailable"
             Text(state, style = MaterialTheme.typography.bodySmall.copy(
                 color = Color.Success
             ))
@@ -79,7 +80,7 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
 
-        PeakCurrentGameCard()
+        PeakCurrentGameCard(LiveMetrics.gameState.value)
 
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
 
@@ -138,7 +139,8 @@ private fun MetricChip(label: String, value: String) {
 }
 
 @Composable
-private fun PeakCurrentGameCard() {
+private fun PeakCurrentGameCard(game: peakride.core.games.GameProfile?) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     PeakGlassSurface(
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         tint = Color.SurfaceGlassLight,
@@ -153,14 +155,31 @@ private fun PeakCurrentGameCard() {
                 Text(text = "CURRENT GAME", style = MaterialTheme.typography.bodySmall.copy(
                     color = Color.TextMuted, fontSize = PeakTokens.Type.Caption
                 ))
-                Text(text = "No game detected", style = MaterialTheme.typography.titleMedium.copy(
-                    color = Color.TextPrimary
-                ))
-                Text(text = "Foreground game detection is unavailable until Usage Access is granted in Permission Center.", style = MaterialTheme.typography.bodySmall.copy(
-                    color = Color.TextSecondary
-                ))
+                Text(
+                    text = game?.name ?: "No game detected",
+                    style = MaterialTheme.typography.titleMedium.copy(color = Color.TextPrimary)
+                )
+                Text(
+                    text = if (game != null) {
+                        "${game.packageOrExecutable} · foreground right now"
+                    } else {
+                        "Usage Access not granted, or the foreground app is not a game."
+                    },
+                    style = MaterialTheme.typography.bodySmall.copy(color = Color.TextSecondary)
+                )
             }
-            Button(onClick = { /* open game */ }) {
+            Button(
+                enabled = game != null,
+                onClick = {
+                    val pkg = game?.packageOrExecutable
+                    if (pkg != null) {
+                        val launch = context.packageManager.getLaunchIntentForPackage(pkg)
+                        if (launch != null) {
+                            runCatching { context.startActivity(launch) }
+                        }
+                    }
+                }
+            ) {
                 Text(text = "OPEN GAME")
             }
         }

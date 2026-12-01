@@ -54,24 +54,26 @@ object AndroidTelemetryCollector {
         val charging: Boolean?
     )
 
-    private fun readBattery(context: Context): BatteryReading = try {
-        val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-            ?: return BatteryReading(null, null, null)
-        val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
-        val tempTenths = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1)
-        val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-        val percent = if (level >= 0 && scale > 0) level * 100.0 / scale else null
-        val tempC = if (tempTenths > 0) tempTenths / 10.0 else null
-        val charging = when (status) {
-            BatteryManager.BATTERY_STATUS_CHARGING,
-            BatteryManager.BATTERY_STATUS_FULL -> true
-            BatteryManager.BATTERY_STATUS_DISCHARGING -> false
-            else -> null
+    private fun readBattery(context: Context): BatteryReading {
+        return try {
+            val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                ?: return BatteryReading(null, null, null)
+            val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+            val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+            val tempTenths = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1)
+            val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+            val percent = if (level >= 0 && scale > 0) level * 100.0 / scale else null
+            val tempC = if (tempTenths > 0) tempTenths / 10.0 else null
+            val charging = when (status) {
+                BatteryManager.BATTERY_STATUS_CHARGING,
+                BatteryManager.BATTERY_STATUS_FULL -> true
+                BatteryManager.BATTERY_STATUS_DISCHARGING -> false
+                else -> null
+            }
+            BatteryReading(percent, tempC, charging)
+        } catch (e: SecurityException) {
+            BatteryReading(null, null, null)
         }
-        BatteryReading(percent, tempC, charging)
-    } catch (e: SecurityException) {
-        BatteryReading(null, null, null)
     }
 
     private fun readRefreshRate(context: Context): Float? = try {
@@ -83,20 +85,22 @@ object AndroidTelemetryCollector {
         null
     }
 
-    private fun readCpuUtil(): Double? = try {
-        val lines = java.io.File("/proc/stat").readLines()
-        val first = lines.firstOrNull { it.startsWith("cpu ") } ?: return null
-        val parts = first.substring(4).trim().split(Regex("\\s+")).map { it.toLong() }
-        if (parts.size < 4) return null
-        val user = parts[0]
-        val nice = parts[1]
-        val system = parts[2]
-        val idle = parts[3]
-        val total = user + nice + system + idle
-        if (total <= 0L) return null
-        (100.0 * (user + nice + system) / total).coerceIn(0.0, 100.0)
-    } catch (e: Exception) {
-        null
+    private fun readCpuUtil(): Double? {
+        return try {
+            val lines = java.io.File("/proc/stat").readLines()
+            val first = lines.firstOrNull { it.startsWith("cpu ") } ?: return null
+            val parts = first.substring(4).trim().split(Regex("\\s+")).map { it.toLong() }
+            if (parts.size < 4) return null
+            val user = parts[0]
+            val nice = parts[1]
+            val system = parts[2]
+            val idle = parts[3]
+            val total = user + nice + system + idle
+            if (total <= 0L) return null
+            (100.0 * (user + nice + system) / total).coerceIn(0.0, 100.0)
+        } catch (e: Exception) {
+            null
+        }
     }
 }
 
@@ -105,7 +109,16 @@ object LiveMetrics {
     private val mutable = mutableStateOf<TelemetrySnapshot>(TelemetrySnapshot())
     val state: androidx.compose.runtime.State<TelemetrySnapshot> = mutable
 
+    private val mutableGame = mutableStateOf<peakride.core.games.GameProfile?>(null)
+    val gameState: androidx.compose.runtime.State<peakride.core.games.GameProfile?> = mutableGame
+
+    private var detector: peakride.android.gamedetection.AndroidGameDetector? = null
+
     fun refresh(context: Context) {
-        mutable.value = AndroidTelemetryCollector.snapshot(context.applicationContext)
+        val app = context.applicationContext
+        mutable.value = AndroidTelemetryCollector.snapshot(app)
+        if (detector == null) detector = peakride.android.gamedetection.AndroidGameDetector(app)
+        // Returns null when Usage Access is not granted or the foreground app is not a game.
+        mutableGame.value = detector?.currentForegroundGame()
     }
 }

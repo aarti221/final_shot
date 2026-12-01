@@ -1,0 +1,102 @@
+package peakride.android.permissions
+
+import android.Manifest
+import android.app.AppOpsManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
+import peakride.core.permissions.PermissionState
+
+/**
+ * Reads the real, current permission state of the device. Nothing here is assumed or
+ * defaulted to GRANTED: each entry is decided by the actual system query.
+ */
+object LivePermissions {
+
+    const val KEY_OVERLAY = "overlay"
+    const val KEY_USAGE = "usage"
+    const val KEY_NOTIFICATIONS = "notifications"
+    const val KEY_ACCESSIBILITY = "accessibility"
+    const val KEY_PHONE = "phone"
+    const val KEY_SHIZUKU = "shizuku"
+    const val KEY_ROOT = "root"
+
+    private val mutable = mutableStateOf<Map<String, PermissionState>>(emptyMap())
+    val state: State<Map<String, PermissionState>> = mutable
+
+    fun refresh(context: Context) {
+        val app = context.applicationContext
+        val result = mapOf(
+            KEY_OVERLAY to overlayState(app),
+            KEY_USAGE to usageState(app),
+            KEY_NOTIFICATIONS to notificationState(app),
+            KEY_ACCESSIBILITY to accessibilityState(app),
+            KEY_PHONE to permissionState(app, Manifest.permission.READ_PHONE_STATE),
+            KEY_SHIZUKU to shizukuState(),
+            KEY_ROOT to rootState()
+        )
+        mutable.value = result
+    }
+
+    fun isGranted(key: String): Boolean = mutable.value[key] == PermissionState.GRANTED
+
+    private fun permissionState(context: Context, perm: String): PermissionState {
+        val granted = context.checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED
+        return if (granted) PermissionState.GRANTED else PermissionState.NOT_REQUESTED
+    }
+
+    private fun overlayState(context: Context): PermissionState =
+        if (Settings.canDrawOverlays(context)) PermissionState.GRANTED else PermissionState.REQUIRES_SETTINGS
+
+    private fun usageState(context: Context): PermissionState = try {
+        val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            appOps.unsafeCheckOpNoThrow(
+                AppOpsManager.OPSTR_GET_USAGE_STATS,
+                android.os.Process.myUid(),
+                context.packageName
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            appOps.checkOpNoThrow(
+                AppOpsManager.OPSTR_GET_USAGE_STATS,
+                android.os.Process.myUid(),
+                context.packageName
+            )
+        }
+        if (mode == AppOpsManager.MODE_ALLOWED) PermissionState.GRANTED else PermissionState.REQUIRES_SETTINGS
+    } catch (e: Exception) {
+        PermissionState.UNAVAILABLE
+    }
+
+    private fun notificationState(context: Context): PermissionState = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        permissionState(context, Manifest.permission.POST_NOTIFICATIONS)
+    } else {
+        val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        if (mgr.areNotificationsEnabled()) PermissionState.GRANTED else PermissionState.REQUIRES_SETTINGS
+    }
+
+    private fun accessibilityState(context: Context): PermissionState = try {
+        val enabled = android.provider.Settings.Secure.getString(
+            context.contentResolver,
+            android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        ) ?: ""
+        if (enabled.split(':').any { it.startsWith(context.packageName) }) PermissionState.GRANTED else PermissionState.NOT_REQUESTED
+    } catch (e: Exception) {
+        PermissionState.UNAVAILABLE
+    }
+
+    private fun shizukuState(): PermissionState =
+        if (peakride.android.shizuku.ShizukuManager.isAvailable) PermissionState.GRANTED
+        else PermissionState.UNAVAILABLE
+
+    private fun rootState(): PermissionState =
+        try {
+            peakride.android.root.RootManager.detect()
+        } catch (e: Throwable) {
+            PermissionState.UNAVAILABLE
+        }
+}

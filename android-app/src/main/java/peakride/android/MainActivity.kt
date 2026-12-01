@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import peakride.android.CapabilityScanner
 import peakride.android.engine.AdaptiveEngineAdapter
+import peakride.android.permissions.LivePermissions
 import peakride.android.telemetry.LiveMetrics
 import peakride.android.ui.nav.NavDestination
 import peakride.android.ui.nav.PeakBottomNavigation
@@ -68,6 +69,7 @@ class MainActivity : ComponentActivity() {
     private val metricsTicker = object : Runnable {
         override fun run() {
             LiveMetrics.refresh(this@MainActivity)
+            LivePermissions.refresh(this@MainActivity)
             metricsHandler.postDelayed(this, 1000L)
         }
     }
@@ -75,6 +77,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         LiveMetrics.refresh(this)
+        LivePermissions.refresh(this)
         metricsHandler.post(metricsTicker)
         setContent {
             PeakTheme(dark = true) {
