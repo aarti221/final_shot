@@ -16,10 +16,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import peakride.android.design.GameCard
-import peakride.android.design.PeakBackground
-import peakride.android.design.PeakRideHeader
-import peakride.android.design.PeakStatus
+import peakride.android.ui.design.GameCard
+import peakride.android.ui.design.PeakBackground
+import peakride.android.ui.design.PeakRideHeader
+import peakride.android.ui.design.PeakStatus
 import peakride.android.gamedetection.AndroidGameDetector
 import peakride.android.ui.tokens.PeakTokens
 import peakride.android.ui.tokens.PeakTokens.Color

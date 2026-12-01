@@ -1,7 +1,6 @@
 package peakride.android.ui.design
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.asState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -27,16 +26,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Stroke
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.cos
 import kotlin.math.sin
+import peakride.android.ui.screens.celsius
+import peakride.android.ui.screens.milliseconds
+import peakride.android.ui.screens.percent
 import peakride.android.ui.tokens.PeakTokens
+import peakride.android.ui.screens.celsius
+import peakride.android.ui.screens.milliseconds
+import peakride.android.ui.screens.percent
 import peakride.android.ui.tokens.PeakTokens.Color
 import peakride.core.telemetry.TelemetrySnapshot
 
@@ -66,7 +71,7 @@ fun TelemetryCore(
             scan.animateTo(0f, tween(1800))
         }
     }
-    val scanAlpha by scan.asState()
+    val scanAlpha = scan.value
 
     val containerColor = if (gameActive) PeakTokens.Color.SurfaceGraphite else PeakTokens.Color.SurfaceDeep
     val corner = RoundedCornerShape(PeakTokens.Shape.CornerLg)
@@ -115,10 +120,10 @@ fun TelemetryCore(
                             val cy = h / 2f
                             val r = (minOf(w, h) / 2f) - 18f
                             drawCircle(
-                                color = PeakTokens.Color.SurfaceBright,
+                                color = PeakTokens.Color.GlassBorder,
                                 radius = r,
                                 center = Offset(cx, cy),
-                                style = Stroke(2.dp, PeakTokens.Color.GlassBorder)
+                                style = Stroke(2.dp)
                             )
                             val frac = ((fps ?: 0.0) / targetFps).coerceIn(0.0, 1.0).toFloat()
                             val startAngle = Math.PI.toFloat() / 2f

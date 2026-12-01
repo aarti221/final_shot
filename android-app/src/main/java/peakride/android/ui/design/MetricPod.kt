@@ -27,7 +27,7 @@ fun MetricPod(
     label: String,
     value: String,
     statusLabel: String,
-    statusColor: Color,
+    statusColor: androidx.compose.ui.graphics.Color,
     modifier: Modifier = Modifier
 ) {
     Column(

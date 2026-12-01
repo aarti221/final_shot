@@ -1,7 +1,6 @@
 package peakride.android.ui.design
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.asState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -52,7 +51,7 @@ fun StatusIndicator(
             anim.animateTo(1f, tween(1100))
         }
     }
-    val alpha by anim.asState()
+    val alpha = anim.value
     Box(
         modifier = modifier.size(size).clip(CircleShape).background(color.copy(alpha = alpha))
     )

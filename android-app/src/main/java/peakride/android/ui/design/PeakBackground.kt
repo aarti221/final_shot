@@ -30,7 +30,7 @@ fun PeakBackground(modifier: Modifier = Modifier) {
             )
         )
     ) {
-        Canvas(modifier = Modifier.fillMaxSize) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
             val width = size.width
             val height = size.height
             val step = 56f
