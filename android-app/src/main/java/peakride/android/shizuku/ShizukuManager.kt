@@ -55,6 +55,7 @@ object ShizukuManager {
     }
 
     /** Verify binder and permission, then bind the shell user service. */
+    @Synchronized
     fun verifyService(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || Shizuku.isPreV11() || appContext == null) {
             reset()

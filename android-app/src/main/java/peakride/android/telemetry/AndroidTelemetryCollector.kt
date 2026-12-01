@@ -146,18 +146,27 @@ object LiveMetrics {
 
     private var detector: peakride.android.gamedetection.AndroidGameDetector? = null
 
-    fun refresh(context: Context) {
+    data class Reading(val telemetry: TelemetrySnapshot, val game: peakride.core.games.GameProfile?)
+
+    /** Performs system calls on the caller's worker thread. */
+    fun read(context: Context): Reading {
         val app = context.applicationContext
         if (detector == null) detector = peakride.android.gamedetection.AndroidGameDetector(app)
         // Returns null when Usage Access is not granted or the foreground app is not a game.
         val game = detector?.currentForegroundGame()
-        mutableGame.value = game
-        mutable.value = AndroidTelemetryCollector.snapshot(app, game?.packageOrExecutable)
+        return Reading(AndroidTelemetryCollector.snapshot(app, game?.packageOrExecutable), game)
     }
 
+    /** Publish the completed read on the main thread. */
+    fun publish(reading: Reading) {
+        mutableGame.value = reading.game
+        mutable.value = reading.telemetry
+    }
+
+    fun refresh(context: Context) = publish(read(context))
+
     /** Call after Shizuku permission changes so frame data becomes available immediately. */
-    fun onShizukuChanged(context: Context) {
+    fun onShizukuChanged() {
         peakride.android.shizuku.ShizukuManager.verifyService()
-        refresh(context)
     }
 }

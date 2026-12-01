@@ -72,7 +72,7 @@ fun PermissionCenter(modifier: Modifier = Modifier) {
             Spacer(modifier = Modifier.height(PeakTokens.Spacing.Sm))
             Button(onClick = {
                 ShizukuManager.requestPermission()
-                LiveMetrics.onShizukuChanged(context)
+                LiveMetrics.onShizukuChanged()
                 LivePermissions.refresh(context)
             }) { Text("GRANT SHIZUKU") }
         }

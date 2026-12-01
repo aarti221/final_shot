@@ -1,6 +1,10 @@
 package peakride.android
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Looper
+import android.os.Process
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -11,6 +15,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import java.util.concurrent.atomic.AtomicBoolean
 import peakride.android.engine.AdaptiveEngineAdapter
 import peakride.android.permissions.LivePermissions
 import peakride.android.session.SessionRecorder
@@ -30,28 +35,44 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 
 class MainActivity : ComponentActivity() {
-    private val metricsHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val metricsHandler = Handler(Looper.getMainLooper())
+    private val telemetryThread = HandlerThread("PeakRideTelemetry", Process.THREAD_PRIORITY_BACKGROUND).apply { start() }
+    private val telemetryHandler = Handler(telemetryThread.looper)
+    private val sampleInProgress = AtomicBoolean(false)
     private val metricsTicker = object : Runnable {
         override fun run() {
-            LiveMetrics.refresh(this@MainActivity)
-            LivePermissions.refresh(this@MainActivity)
-            SessionRecorder.onSample(this@MainActivity, LiveMetrics.gameState.value, LiveMetrics.state.value)
+            if (sampleInProgress.compareAndSet(false, true)) {
+                telemetryHandler.post {
+                    try {
+                        val metrics = LiveMetrics.read(this@MainActivity)
+                        val permissions = LivePermissions.read(this@MainActivity)
+                        metricsHandler.post {
+                            if (!isFinishing && !isDestroyed) {
+                                LiveMetrics.publish(metrics)
+                                LivePermissions.publish(permissions)
+                                SessionRecorder.onSample(this@MainActivity, metrics.game, metrics.telemetry)
+                            }
+                        }
+                    } catch (_: RuntimeException) {
+                        // Keep the last valid reading; a failed probe does not fabricate values.
+                    } finally {
+                        sampleInProgress.set(false)
+                    }
+                }
+            }
             metricsHandler.postDelayed(this, 1000L)
         }
     }
 
     override fun onResume() {
         super.onResume()
-        peakride.android.shizuku.ShizukuManager.verifyService()
-        LiveMetrics.onShizukuChanged(this)
+        LiveMetrics.onShizukuChanged()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         peakride.android.shizuku.ShizukuManager.init(this)
         peakride.android.shizuku.ShizukuManager.verifyService()
-        LiveMetrics.refresh(this)
-        LivePermissions.refresh(this)
         metricsHandler.post(metricsTicker)
         setContent {
             PeakTheme(dark = true) {
@@ -111,6 +132,8 @@ class MainActivity : ComponentActivity() {
     }
     override fun onDestroy() {
         metricsHandler.removeCallbacks(metricsTicker)
+        telemetryHandler.removeCallbacksAndMessages(null)
+        telemetryThread.quitSafely()
         super.onDestroy()
     }
 }

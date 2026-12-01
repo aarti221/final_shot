@@ -27,11 +27,10 @@ object LivePermissions {
     private val mutable = mutableStateOf<Map<String, PermissionState>>(emptyMap())
     val state: State<Map<String, PermissionState>> = mutable
 
-    fun refresh(context: Context) {
+    fun read(context: Context): Map<String, PermissionState> {
         val app = context.applicationContext
-        // Refresh the real Shizuku binder state before reporting it.
         peakride.android.shizuku.ShizukuManager.verifyService()
-        val result = mapOf(
+        return mapOf(
             KEY_OVERLAY to overlayState(app),
             KEY_USAGE to usageState(app),
             KEY_NOTIFICATIONS to notificationState(app),
@@ -40,7 +39,12 @@ object LivePermissions {
             KEY_SHIZUKU to shizukuState(),
             KEY_ROOT to rootState()
         )
-        mutable.value = result
+    }
+
+    fun publish(result: Map<String, PermissionState>) { mutable.value = result }
+
+    fun refresh(context: Context) {
+        publish(read(context))
     }
 
     fun isGranted(key: String): Boolean = mutable.value[key] == PermissionState.GRANTED
