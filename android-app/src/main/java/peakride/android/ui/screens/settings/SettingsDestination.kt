@@ -59,7 +59,10 @@ fun SettingsDestination(
             "Data & Storage" -> DataStorageSettings(Modifier.weight(1f))
             "Advanced" -> AdvancedSettings(Modifier.weight(1f))
             "About" -> AboutSettings(Modifier.weight(1f))
-            "Redeem Coupon" -> RedeemCouponScreen(Modifier.weight(1f))
+            "Redeem Coupon" -> RedeemCouponScreen(
+                modifier = Modifier.weight(1f),
+                onRedeem = { "Coupon validation service is not configured. No entitlement was changed." }
+            )
             else -> Text("This setting is unavailable.", modifier = Modifier.padding(16.dp))
         }
     }

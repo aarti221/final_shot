@@ -46,7 +46,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun RedeemCouponScreen(modifier: Modifier = Modifier, onRedeem: (String) -> Unit = {}) {
+fun RedeemCouponScreen(
+    modifier: Modifier = Modifier,
+    onRedeem: (String) -> String = { "Coupon validation is unavailable. No entitlement was changed." }
+) {
     var code by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<String?>(null) }
     Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
@@ -62,7 +65,7 @@ fun RedeemCouponScreen(modifier: Modifier = Modifier, onRedeem: (String) -> Unit
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Md))
-        Button(onClick = { onRedeem(code) }, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = { result = onRedeem(code) }, enabled = code.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
             Text(text = "Redeem")
         }
         result?.let { r ->
