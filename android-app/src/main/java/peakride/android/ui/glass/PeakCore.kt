@@ -241,7 +241,7 @@ fun PeakCore(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = value,
-                color = if (active) Color.White else Color.TextSecondary,
+                color = if (active) Color.White else PeakTokens.Color.TextSecondary,
                 fontSize = 40.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = (-1).sp,
@@ -260,7 +260,7 @@ fun PeakCore(
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = sublabel,
-                    color = Color.TextMuted,
+                    color = PeakTokens.Color.TextMuted,
                     fontSize = 10.sp,
                     letterSpacing = 0.8.sp,
                     textAlign = TextAlign.Center

@@ -187,7 +187,7 @@ fun PeakGlassSurface(
 }
 
 @Composable
-private fun LiquidSweep(glass: ResolvedGlass) {
+private fun BoxScope.LiquidSweep(glass: ResolvedGlass) {
     val duration = (7200 - (glass.animation * 3600)).toInt().coerceAtLeast(2200)
     val transition = rememberInfiniteTransition(label = "glassSweep")
     val phase by transition.animateFloat(
@@ -223,7 +223,7 @@ private fun LiquidSweep(glass: ResolvedGlass) {
 }
 
 @Composable
-private fun GrainOverlay(glass: ResolvedGlass) {
+private fun BoxScope.GrainOverlay(glass: ResolvedGlass) {
     val density = LocalDensity.current
     val points = remember(glass.grain > 0.35f) {
         val random = Random(7)
