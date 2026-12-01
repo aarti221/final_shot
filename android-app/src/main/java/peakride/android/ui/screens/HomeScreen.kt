@@ -24,6 +24,8 @@ import peakride.android.ui.nav.NavDestination
 import peakride.android.ui.theme.PeakGlassSurface
 import peakride.android.ui.tokens.PeakTokens
 import peakride.android.ui.tokens.PeakTokens.Color
+import peakride.android.telemetry.LiveMetrics
+import peakride.core.telemetry.TelemetrySnapshot
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -55,6 +57,7 @@ fun HomeScreen(
     profile: DevicePerformanceProfile? = null,
     engine: AdaptiveEngineAdapter? = null
 ) {
+    val telemetry = LiveMetrics.state.value
     Column(modifier = modifier.fillMaxSize().padding(16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -72,7 +75,7 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
 
-        PeakPerformanceCore(score = profile?.let { 92 } ?: 0)
+        PeakPerformanceCore(telemetry)
 
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
 
@@ -80,7 +83,7 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
 
-        PeakLiveMetricsCard()
+        PeakLiveMetricsCard(telemetry)
 
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
 
@@ -93,7 +96,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun PeakPerformanceCore(score: Int) {
+private fun PeakPerformanceCore(telemetry: TelemetrySnapshot) {
     PeakGlassSurface(
         modifier = Modifier.fillMaxWidth().height(220.dp).padding(20.dp),
         tint = Color.SurfaceBright,
@@ -104,7 +107,7 @@ private fun PeakPerformanceCore(score: Int) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(text = score.toString(), style = MaterialTheme.typography.displayLarge.copy(
+            Text(text = "\u2014", style = MaterialTheme.typography.displayLarge.copy(
                 fontSize = PeakTokens.Type.Display, color = Color.TextPrimary, fontWeight = FontWeight.ExtraBold
             ))
             Text(text = "PEAK PERFORMANCE", style = MaterialTheme.typography.bodySmall.copy(
@@ -114,9 +117,9 @@ private fun PeakPerformanceCore(score: Int) {
                 modifier = Modifier.padding(top = PeakTokens.Spacing.Sm),
                 horizontalArrangement = Arrangement.Center
             ) {
-                MetricChip("FPS", "60")
-                MetricChip("TEMP", "38°C")
-                MetricChip("STATE", "STABLE")
+                MetricChip("FPS", NA)
+                MetricChip("TEMP", telemetry.batteryTempC.celsius())
+                MetricChip("BATTERY", telemetry.batteryPercent.percent())
             }
         }
     }
@@ -150,10 +153,10 @@ private fun PeakCurrentGameCard() {
                 Text(text = "CURRENT GAME", style = MaterialTheme.typography.bodySmall.copy(
                     color = Color.TextMuted, fontSize = PeakTokens.Type.Caption
                 ))
-                Text(text = "Free Fire", style = MaterialTheme.typography.titleMedium.copy(
+                Text(text = "No game detected", style = MaterialTheme.typography.titleMedium.copy(
                     color = Color.TextPrimary
                 ))
-                Text(text = "60 FPS Target · Adaptive: Active · 38°C", style = MaterialTheme.typography.bodySmall.copy(
+                Text(text = "Foreground game detection is unavailable until Usage Access is granted in Permission Center.", style = MaterialTheme.typography.bodySmall.copy(
                     color = Color.TextSecondary
                 ))
             }
@@ -165,7 +168,7 @@ private fun PeakCurrentGameCard() {
 }
 
 @Composable
-private fun PeakLiveMetricsCard() {
+private fun PeakLiveMetricsCard(telemetry: TelemetrySnapshot) {
     PeakGlassSurface(
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         tint = Color.SurfaceBright,
@@ -180,19 +183,19 @@ private fun PeakLiveMetricsCard() {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                MetricRow("FPS", "60")
-                MetricRow("FRAME TIME", "16.7 ms")
-                MetricRow("GPU", "68%")
-                MetricRow("CPU", "42%")
+                MetricRow("FPS", NA)
+                MetricRow("FRAME TIME", NA)
+                MetricRow("GPU", NA)
+                MetricRow("CPU", telemetry.cpuUtilPercent.percent())
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                MetricRow("RAM", "61%")
-                MetricRow("TEMP", "38°C")
-                MetricRow("PING", "24 ms")
-                MetricRow("REFRESH", "120 Hz")
+                MetricRow("RAM", telemetry.ramUsedPercent())
+                MetricRow("BATTERY", telemetry.batteryTempC.celsius())
+                MetricRow("PING", NA)
+                MetricRow("REFRESH", telemetry.refreshRateHz.hertz())
             }
         }
     }
@@ -221,11 +224,11 @@ private fun PeakAdvisorCard() {
             Text(text = "PERFORMANCE ADVISOR", style = MaterialTheme.typography.bodySmall.copy(
                 color = Color.TextMuted, fontSize = PeakTokens.Type.Caption
             ))
-            Text(text = "GPU is currently your primary bottleneck. Confidence: 86%", style = MaterialTheme.typography.bodyMedium.copy(
+            Text(text = "No session analysed yet", style = MaterialTheme.typography.bodyMedium.copy(
                 color = Color.TextPrimary
             ))
             Spacer(modifier = Modifier.height(PeakTokens.Spacing.Sm))
-            Text(text = "Suggested: reduce GPU-heavy workload or enable adaptive rendering where supported.", style = MaterialTheme.typography.bodySmall.copy(
+            Text(text = "Bottleneck advice appears after a measured gaming session supplies real frame-time data.", style = MaterialTheme.typography.bodySmall.copy(
                 color = Color.TextSecondary
             ))
             Button(onClick = { /* view details */ }) {

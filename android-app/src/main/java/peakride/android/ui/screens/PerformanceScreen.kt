@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import peakride.android.ui.components.PeakChart
+import peakride.android.telemetry.LiveMetrics
 import peakride.android.ui.tokens.PeakTokens
 import peakride.android.ui.tokens.PeakTokens.Color
 import androidx.compose.foundation.background
@@ -55,8 +56,30 @@ fun PerformanceScreen(modifier: Modifier = Modifier) {
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
         Text("LIVE · SESSION · DEVICE", style = MaterialTheme.typography.bodyMedium.copy(color = Color.TextSecondary))
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
-        PeakChart(title = "FPS Timeline", points = listOf(60f, 59f, 60f, 58f, 59f, 60f, 57f, 59f, 60f))
+        // Empty until a measured session supplies real samples; never pre-filled with fake points.
+        PeakChart(title = "FPS Timeline (measured session)", points = emptyList())
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
-        Text("CPU · GPU · RAM · Temperature · Battery · Network · Refresh rate", style = MaterialTheme.typography.bodySmall.copy(color = Color.TextMuted))
+        val t = LiveMetrics.state.value
+        Column(verticalArrangement = Arrangement.spacedBy(PeakTokens.Spacing.Sm)) {
+            DeviceRow("CPU", t.cpuUtilPercent.percent())
+            DeviceRow("RAM", t.ramUsedPercent())
+            DeviceRow("Battery", t.batteryPercent.percent())
+            DeviceRow("Battery temp", t.batteryTempC.celsius())
+            DeviceRow("Refresh rate", t.refreshRateHz.hertz())
+            DeviceRow("Charging", t.charging?.let { if (it) "Yes" else "No" } ?: NA)
+        }
+        Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
+        Text("Game frame rate, GPU load, packet loss and per-sensor temperatures are reported as Unavailable on this build because Android does not expose them to unprivileged apps.", style = MaterialTheme.typography.bodySmall.copy(color = Color.TextMuted))
+    }
+}
+
+@Composable
+private fun DeviceRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(text = label, style = MaterialTheme.typography.bodySmall.copy(color = Color.TextSecondary))
+        Text(text = value, style = MaterialTheme.typography.bodySmall.copy(color = Color.TextPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import peakride.android.CapabilityScanner
 import peakride.android.engine.AdaptiveEngineAdapter
+import peakride.android.telemetry.LiveMetrics
 import peakride.android.ui.nav.NavDestination
 import peakride.android.ui.nav.PeakBottomNavigation
 import peakride.android.ui.nav.PeakNavigationShell
@@ -63,16 +64,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 class MainActivity : ComponentActivity() {
+    private val metricsHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val metricsTicker = object : Runnable {
+        override fun run() {
+            LiveMetrics.refresh(this@MainActivity)
+            metricsHandler.postDelayed(this, 1000L)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        LiveMetrics.refresh(this)
+        metricsHandler.post(metricsTicker)
         setContent {
             PeakTheme(dark = true) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = Color(0xFF05070A)
                 ) {
-                    val profile = CapabilityScanner.scan(this@MainActivity)
-                    val engine = AdaptiveEngineAdapter(profile)
+                    val profile = remember { CapabilityScanner.scan(this@MainActivity) }
+                    val engine = remember(profile) { AdaptiveEngineAdapter(profile) }
                     var route by remember { mutableStateOf("home") }
                     var showOnboarding by remember { mutableStateOf(false) }
                     if (showOnboarding) {
@@ -98,6 +109,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+    override fun onDestroy() {
+        metricsHandler.removeCallbacks(metricsTicker)
+        super.onDestroy()
     }
 }
 

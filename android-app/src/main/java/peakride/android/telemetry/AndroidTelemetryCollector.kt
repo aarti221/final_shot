@@ -2,96 +2,110 @@ package peakride.android.telemetry
 
 import android.app.ActivityManager
 import android.content.Context
-import android.os.Build
-import android.os.Process
-import peakride.core.telemetry.TelemetrySnapshot
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Circle
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import android.view.WindowManager
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.painter.ColorPainter
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import peakride.core.telemetry.TelemetrySnapshot
 
-/** Collects real Android telemetry; null where API/sensor not accessible. */
+/**
+ * Collects real Android telemetry. Every field is either read from a real system API or left
+ * null so the UI can render "Unavailable". Nothing here is invented, interpolated or estimated.
+ */
 object AndroidTelemetryCollector {
+
     fun snapshot(context: Context): TelemetrySnapshot {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        val mem = ActivityManager.MemoryInfo(); am.getMemoryInfo(mem)
-        val cpu = readCpuUtil()
+        val mem = ActivityManager.MemoryInfo()
+        am.getMemoryInfo(mem)
+
+        val battery = readBattery(context)
         return TelemetrySnapshot(
-            fps = null, // frame-time requires game integration / Choreographer callbacks
+            // FPS and frame time are not observable from a third-party app without root or
+            // game integration; they stay null so the UI reports "Unavailable".
+            fps = null,
             frameTimeMs = null,
-            cpuUtilPercent = cpu,
-            gpuUtilPercent = null, // GPU UI thread not exposed without game integration
+            cpuUtilPercent = readCpuUtil(),
+            gpuUtilPercent = null, // GPU load is not exposed to unprivileged apps.
             cpuFreqMhz = null,
             gpuFreqMhz = null,
             ramUsedBytes = mem.totalMem - mem.availMem,
             ramTotalBytes = mem.totalMem,
-            batteryPercent = null, // via BatteryEngineAdapter
-            batteryTempC = null,   // via BatteryEngineAdapter
-            charging = null,
-            cpuTempC = null,       // thermal zones API 29+ guarded
+            batteryPercent = battery.percent,
+            batteryTempC = battery.tempC,
+            charging = battery.charging,
+            cpuTempC = null,  // Per-sensor temps need privileged access.
             gpuTempC = null,
             skinTempC = null,
-            pingMs = null,
+            pingMs = null,          // No unsolicited network probing.
             jitterMs = null,
             packetLossPercent = null,
-            refreshRateHz = null,
+            refreshRateHz = readRefreshRate(context),
             storageIoBytesPerSec = null,
             backgroundLoadPercent = null,
             touchActive = false
         )
     }
 
-    private fun readCpuUtil(): Double? {
-        // Read /proc/stat for CPU usage; return null on any failure (honest).
-        return try {
-            val lines = java.io.File("/proc/stat").readLines()
-            val first = lines.firstOrNull { it.startsWith("cpu ") } ?: return null
-            val parts = first.substring(4).trim().split(Regex("\\s+")).map { it.toLong() }
-            if (parts.size < 4) return null
-            val user = parts[0]; val nice = parts[1]; val system = parts[2]; val idle = parts[3]
-            val total = user + nice + system + idle
-            val used = user + nice + system
-            (100.0 * used / total).coerceIn(0.0, 100.0)
-        } catch (e: Exception) {
-            null
+    private data class BatteryReading(
+        val percent: Double?,
+        val tempC: Double?,
+        val charging: Boolean?
+    )
+
+    private fun readBattery(context: Context): BatteryReading = try {
+        val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            ?: return BatteryReading(null, null, null)
+        val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+        val tempTenths = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1)
+        val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+        val percent = if (level >= 0 && scale > 0) level * 100.0 / scale else null
+        val tempC = if (tempTenths > 0) tempTenths / 10.0 else null
+        val charging = when (status) {
+            BatteryManager.BATTERY_STATUS_CHARGING,
+            BatteryManager.BATTERY_STATUS_FULL -> true
+            BatteryManager.BATTERY_STATUS_DISCHARGING -> false
+            else -> null
         }
+        BatteryReading(percent, tempC, charging)
+    } catch (e: SecurityException) {
+        BatteryReading(null, null, null)
+    }
+
+    private fun readRefreshRate(context: Context): Float? = try {
+        @Suppress("DEPRECATION")
+        val display = (context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay
+        val hz = display?.refreshRate
+        if (hz != null && hz > 0f) hz else null
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun readCpuUtil(): Double? = try {
+        val lines = java.io.File("/proc/stat").readLines()
+        val first = lines.firstOrNull { it.startsWith("cpu ") } ?: return null
+        val parts = first.substring(4).trim().split(Regex("\\s+")).map { it.toLong() }
+        if (parts.size < 4) return null
+        val user = parts[0]
+        val nice = parts[1]
+        val system = parts[2]
+        val idle = parts[3]
+        val total = user + nice + system + idle
+        if (total <= 0L) return null
+        (100.0 * (user + nice + system) / total).coerceIn(0.0, 100.0)
+    } catch (e: Exception) {
+        null
+    }
+}
+
+/** Single source of truth for the live metrics the UI renders. Refreshed from real readings only. */
+object LiveMetrics {
+    private val mutable = mutableStateOf<TelemetrySnapshot>(TelemetrySnapshot())
+    val state: androidx.compose.runtime.State<TelemetrySnapshot> = mutable
+
+    fun refresh(context: Context) {
+        mutable.value = AndroidTelemetryCollector.snapshot(context.applicationContext)
     }
 }
