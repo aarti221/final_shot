@@ -295,9 +295,9 @@ private fun PeakQuickActions(game: peakride.core.games.GameProfile?, onNavigate:
             val launch = game?.let { context.packageManager.getLaunchIntentForPackage(it.packageOrExecutable) }
             if (launch != null) runCatching { context.startActivity(launch) }
         }
-        QuickAction("Game Library", true) { onNavigate(NavDestination.GAMES) }
-        QuickAction("Start Diagnostics", true) { onNavigate(NavDestination.PERFORMANCE) }
-        QuickAction("Session History", true) { onNavigate(NavDestination.REPORTS) }
+        QuickAction("Game Library", true, true) { onNavigate(NavDestination.GAMES) }
+        QuickAction("Start Diagnostics", true, true) { onNavigate(NavDestination.PERFORMANCE) }
+        QuickAction("Session History", true, true) { onNavigate(NavDestination.REPORTS) }
     }
 }
 
