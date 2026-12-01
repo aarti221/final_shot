@@ -83,7 +83,7 @@ class AdaptiveEngineAdapter(private val profile: DevicePerformanceProfile) {
      * in the OptimizationEngine and fail closed until a real backend is available.
      */
     fun optimize(snapshot: TelemetrySnapshot, gameForeground: Boolean): AdaptiveEngine.Decision {
-        val assessment = BottleneckAnalyzer.analyze(snapshot)
+        val assessment = peakride.core.performance.BottleneckAnalyzer.analyze(snapshot)
         val thermalState = peakride.core.thermal.ThermalEngine.classify(
             snapshot.cpuTempC,
             snapshot.gpuTempC,
