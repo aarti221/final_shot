@@ -58,9 +58,9 @@ fun PeakChart(
         modifier = modifier
             .fillMaxWidth()
             .height(200.dp)
+            .background(Color.SurfaceBright, RoundedCornerShape(PeakTokens.Shape.CornerMd))
+            .border(1.dp, Color.GlassBorder, RoundedCornerShape(PeakTokens.Shape.CornerMd))
             .padding(16.dp)
-            .background(Color.SurfaceBright)
-            .border(1.dp, Color.GlassBorder, shape = RoundedCornerShape(PeakTokens.Shape.CornerMd))
     ) {
         Text(text = title, style = MaterialTheme.typography.bodySmall.copy(color = Color.TextMuted))
         if (points.isEmpty()) {

@@ -30,6 +30,7 @@ fun MetricPod(
     statusColor: androidx.compose.ui.graphics.Color,
     modifier: Modifier = Modifier
 ) {
+    val unavailable = value.equals("Unavailable", ignoreCase = true) || value == "\u2014"
     Column(
         modifier = modifier
             .background(PeakTokens.Color.SurfaceGraphite, RoundedCornerShape(PeakTokens.Shape.CornerMd))
@@ -47,20 +48,20 @@ fun MetricPod(
         )
         Spacer(modifier = Modifier.size(8.dp))
         Text(
-            text = value,
+            text = if (unavailable) "\u2014" else value,
             style = MaterialTheme.typography.displayLarge.copy(
                 fontSize = PeakTokens.Type.Display,
-                color = Color.TextPrimary,
+                color = if (unavailable) Color.TextMuted else Color.TextPrimary,
                 fontWeight = FontWeight.ExtraBold
             )
         )
         Spacer(modifier = Modifier.size(8.dp))
         Text(
-            text = statusLabel,
+            text = if (unavailable) "Waiting for telemetry" else statusLabel,
             style = MaterialTheme.typography.bodySmall.copy(
                 fontSize = PeakTokens.Type.Caption,
-                color = statusColor,
-                letterSpacing = 2.sp
+                color = if (unavailable) Color.TextMuted else statusColor,
+                letterSpacing = if (unavailable) 0.sp else 2.sp
             )
         )
     }

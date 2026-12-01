@@ -46,8 +46,7 @@ fun PerformanceAdvisorCard(
                 fontSize = PeakTokens.Type.Caption,
                 color = Color.TextMuted,
                 letterSpacing = 2.sp
-            ),
-            modifier = Modifier.weight(1f)
+            )
         )
         StatusPill(
             status = if (insufficient) PeakStatus.ANALYZING else PeakStatus.OPTIMAL,

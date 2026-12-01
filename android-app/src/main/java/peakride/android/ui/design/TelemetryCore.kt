@@ -39,9 +39,6 @@ import peakride.android.ui.screens.celsius
 import peakride.android.ui.screens.milliseconds
 import peakride.android.ui.screens.percent
 import peakride.android.ui.tokens.PeakTokens
-import peakride.android.ui.screens.celsius
-import peakride.android.ui.screens.milliseconds
-import peakride.android.ui.screens.percent
 import peakride.android.ui.tokens.PeakTokens.Color
 import peakride.core.telemetry.TelemetrySnapshot
 
