@@ -1,5 +1,6 @@
 package peakride.android.shell
 
+import android.os.Build
 import java.util.concurrent.TimeUnit
 
 /**
@@ -20,7 +21,11 @@ class PeakShellService : IPeakShell.Stub() {
                 else -> return encode(-1, "", "Unsupported diagnostic")
             }
             val process = Runtime.getRuntime().exec(command)
-            val exited = process.waitFor(EXEC_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            val exited = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                process.waitFor(EXEC_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            } else {
+                process.waitFor()
+            }
             if (!exited) {
                 process.destroyForcibly()
                 encode(-1, "", "Command timed out")
