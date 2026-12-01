@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import peakride.android.CapabilityScanner
 import peakride.android.engine.AdaptiveEngineAdapter
 import peakride.android.permissions.LivePermissions
+import peakride.android.session.SessionRecorder
 import peakride.android.telemetry.LiveMetrics
 import peakride.android.ui.nav.NavDestination
 import peakride.android.ui.nav.PeakBottomNavigation
@@ -70,6 +71,7 @@ class MainActivity : ComponentActivity() {
         override fun run() {
             LiveMetrics.refresh(this@MainActivity)
             LivePermissions.refresh(this@MainActivity)
+            SessionRecorder.onSample(this@MainActivity, LiveMetrics.gameState.value, LiveMetrics.state.value)
             metricsHandler.postDelayed(this, 1000L)
         }
     }
