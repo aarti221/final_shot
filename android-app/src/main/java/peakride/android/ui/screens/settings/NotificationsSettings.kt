@@ -56,6 +56,9 @@ fun NotificationsSettings(modifier: Modifier = Modifier) {
     var opt by rememberSetting("notifications.opt", true)
     var net by rememberSetting("notifications.net", true)
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        GlassPreferenceNotice(
+            text = "This build does not post notifications yet. Your choices are stored and will be honoured when the notification backend ships."
+        )
         SettingRow("Performance alerts", "FPS/bottleneck notifications", perf) { perf = it }
         SettingRow("Thermal alerts", "Overheat warnings", thermal) { thermal = it }
         SettingRow("Session complete", "Post-game summary", session) { session = it }

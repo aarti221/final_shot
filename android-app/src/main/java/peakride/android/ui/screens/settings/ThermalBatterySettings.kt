@@ -55,6 +55,9 @@ fun ThermalBatterySettings(modifier: Modifier = Modifier) {
     var batteryAware by rememberSetting("thermalbattery.batteryAware", true)
     var coolerMode by rememberSetting("thermalbattery.coolerMode", false)
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        GlassPreferenceNotice(
+            text = "Thermal protection is always on and is deliberately not user-configurable. These switches store a preference only; they never weaken a limit."
+        )
         SettingRow("Thermal Protection", "Never disabled; hardware safety first", thermalProt) { thermalProt = it }
         SettingRow("Adaptive Thermal Control", "Reduces workload under heat", adaptiveThermal) { adaptiveThermal = it }
         SettingRow("Battery-aware Optimization", "Reduces load when charging hot", batteryAware) { batteryAware = it }

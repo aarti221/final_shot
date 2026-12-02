@@ -57,6 +57,9 @@ fun DisplaySettings(modifier: Modifier = Modifier) {
     var framePacing by rememberSetting("display.framePacing", true)
     var animationOpt by rememberSetting("display.animationOpt", true)
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        GlassPreferenceNotice(
+            text = "Refresh rate, resolution and frame-pacing control require platform APIs this build does not call. Peaks and refresh rate you see elsewhere are measured, not set here."
+        )
         SettingRow("Smoothness Engine", "Predictable frame pacing & input latency", smoothness) { smoothness = it }
         SettingRow("Adaptive Refresh Rate", "Only supported rates; hysteresis applied", adaptiveRefresh) { adaptiveRefresh = it }
         SettingRow("Adaptive Rendering", "Workload-aware resolution where APIs permit", adaptiveRendering) { adaptiveRendering = it }

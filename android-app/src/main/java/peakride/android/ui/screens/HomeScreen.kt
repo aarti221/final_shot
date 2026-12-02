@@ -152,6 +152,20 @@ fun HomeScreen(
             val progress = telemetry.fps?.let {
                 ((it / (game?.targetFps?.toDouble() ?: 60.0)).coerceIn(0.0, 1.0)).toFloat()
             }
+            // The hero shows the strongest metric the device actually reports. Without Shizuku
+            // there are no frame samples, so it falls back to measured CPU load or battery
+            // rather than displaying a permanent dash.
+            val hero = when {
+                telemetry.fps != null -> HeroMetric(fpsText, "FPS", progress)
+                telemetry.cpuUtilPercent != null ->
+                    HeroMetric(String.format(Locale.ROOT, "%.0f", telemetry.cpuUtilPercent), "CPU LOAD", null)
+                telemetry.batteryPercent != null ->
+                    HeroMetric(String.format(Locale.ROOT, "%.0f", telemetry.batteryPercent), "BATTERY", null)
+                else -> HeroMetric("—", "STANDBY", null)
+            }
+            val liveSeries = if (fpsHistory.isNotEmpty()) fpsHistory else cpuHistory
+            val liveTitle = if (fpsHistory.isNotEmpty()) "Live frame rate" else "Live CPU load"
+            val liveUnit = if (fpsHistory.isNotEmpty()) "FPS" else "%"
 
             PeakGlassSurface(
                 modifier = Modifier.fillMaxWidth(),
@@ -170,10 +184,10 @@ fun HomeScreen(
                     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         PeakCore(
                             active = game != null,
-                            value = fpsText,
-                            label = if (game != null) "FPS" else "Standby",
+                            value = hero.value,
+                            label = hero.label,
                             sublabel = game?.name ?: "Waiting for game",
-                            progress = progress,
+                            progress = hero.progress,
                             coreSize = 232.dp,
                             reducedMotion = glass.reducedMotion,
                             quality = glass.quality
@@ -199,10 +213,15 @@ fun HomeScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             PeakGraph(
-                points = fpsHistory,
-                title = "Live performance",
-                unit = "FPS",
-                graphHeight = 120
+                points = liveSeries,
+                title = liveTitle,
+                unit = liveUnit,
+                graphHeight = 120,
+                emptyMessage = if (fpsHistory.isEmpty()) {
+                    "CPU load is sampled live. Frame rate needs Shizuku plus a detected game, so it is not shown until it is measured."
+                } else {
+                    "Frame samples appear once Shizuku is granted and a game is in the foreground."
+                }
             )
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -471,6 +490,9 @@ private fun MiniStat(label: String, value: String) {
         Text(value, color = PeakTokens.Color.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
 }
+
+/** The single strongest measured metric, used for the hero core and its label. */
+private data class HeroMetric(val value: String, val label: String, val progress: Float?)
 
 private fun pushSample(list: MutableList<Float>, value: Float, max: Int) {
     if (list.isEmpty() || list.last() != value) list.add(value)

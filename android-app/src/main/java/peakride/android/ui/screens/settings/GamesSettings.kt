@@ -56,6 +56,9 @@ fun GamesSettings(modifier: Modifier = Modifier) {
     var record by rememberSetting("games.record", true)
     var launchAnim by rememberSetting("games.launchAnim", true)
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        GlassPreferenceNotice(
+            text = "Detection and launching are real and live. Per-game overrides and auto-launch rules are stored only — nothing applies them yet."
+        )
         SettingRow("Auto-detect games", "Package/activity/process detection", autodetect) { autodetect = it }
         SettingRow("Auto-start Adaptive Engine", "Activates on game launch", autostart) { autostart = it }
         SettingRow("Auto-load game profile", "Loads learned profile", autoload) { autoload = it }

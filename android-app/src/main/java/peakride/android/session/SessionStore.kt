@@ -20,6 +20,19 @@ object SessionStore {
         prefs.edit().putString(KEY_SESSIONS, array.toString()).apply()
     }
 
+    /** Number of stored reports without deserialising them. */
+    fun count(context: Context): Int {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return readArray(prefs.getString(KEY_SESSIONS, null)).length()
+    }
+
+    /** Removes every stored session report. Returns true when the store is empty afterwards. */
+    fun clear(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.edit().remove(KEY_SESSIONS).apply()
+        return count(context) == 0
+    }
+
     fun load(context: Context): List<SessionReport> {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val array = readArray(prefs.getString(KEY_SESSIONS, null))

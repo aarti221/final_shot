@@ -52,6 +52,9 @@ import peakride.android.settings.rememberSetting
 fun CallModeSettings(modifier: Modifier = Modifier) {
     var callMode by rememberSetting("callmode.callMode", false)
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        GlassPreferenceNotice(
+            text = "Gaming Call Mode needs the default-dialer role on Android. That integration is not implemented in this build, so these switches only store your choice."
+        )
         SettingRow("Gaming Call Mode", "OFF by default; never silently answers", callMode) { callMode = it }
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
         Text("Modes: Normal · Ask Before Answering · Auto Answer · Speaker · Bluetooth/Headset · Selected Contacts.", style = MaterialTheme.typography.bodySmall.copy(color = Color.TextSecondary))

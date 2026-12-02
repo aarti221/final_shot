@@ -57,6 +57,9 @@ fun OverlaySettings(modifier: Modifier = Modifier) {
     var gpu by rememberSetting("overlay.gpu", true)
     var ram by rememberSetting("overlay.ram", true)
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        GlassPreferenceNotice(
+            text = "The in-game overlay window is not implemented in this build. The permission can be granted, but no HUD is drawn — these switches only store your choice."
+        )
         SettingRow("Gaming Overlay", "Lightweight HUD during gameplay", overlay) { overlay = it }
         SettingRow("FPS", "Show frame rate", fps) { fps = it }
         SettingRow("Frame Time", "Show per-frame ms", frametime) { frametime = it }

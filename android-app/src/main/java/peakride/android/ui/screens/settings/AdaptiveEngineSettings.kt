@@ -56,6 +56,9 @@ fun AdaptiveEngineSettings(modifier: Modifier = Modifier) {
     var learning by rememberSetting("adaptiveengine.learning", true)
     var sustainable by rememberSetting("adaptiveengine.sustainable", true)
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        GlassPreferenceNotice(
+            text = "Adaptive decisions below are computed from real telemetry, but the switches on this screen are not read by the engine yet. They are stored so the preference survives; no effect is claimed."
+        )
         SettingRow("Adaptive Engine", "Continuous measure→optimize→learn loop", adaptive) { adaptive = it }
         SettingRow("Automatic bottleneck detection", "Detects GPU/CPU/thermal/etc. with confidence", autoOpt) { autoOpt = it }
         SettingRow("Automatic optimization", "Applies safe supported stack transactionally", rollback) { rollback = it }

@@ -18,11 +18,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import peakride.android.settings.rememberSetting
 import peakride.android.telemetry.LiveMetrics
 import peakride.android.ui.glass.DeviceStatusStrip
 import peakride.android.ui.glass.EmptyState
@@ -47,6 +50,7 @@ fun PerformanceScreen(modifier: Modifier = Modifier) {
         ThermalEngine.classify(null, null, null, null, false, it).name.replace('_', ' ')
     } ?: NA
     val assessment = BottleneckAnalyzer.analyze(t)
+    var rawTelemetry by rememberSetting("advanced.rawTelemetry", false)
     val hasAnyData = t.cpuUtilPercent != null || t.ramTotalBytes != null || t.batteryPercent != null
 
     Column(
@@ -265,6 +269,30 @@ fun PerformanceScreen(modifier: Modifier = Modifier) {
             }
         }
 
+        if (rawTelemetry) {
+            Spacer(modifier = Modifier.height(18.dp))
+            GlassSection(
+                title = "Raw snapshot",
+                subtitle = "Every tracked field, exactly as the sampler returned it"
+            ) {
+                RawField("fps", t.fps?.toString())
+                RawField("frameTimeMs", t.frameTimeMs?.toString())
+                RawField("frameP1LowMs", t.frameP1LowMs?.toString())
+                RawField("frameP01LowMs", t.frameP01LowMs?.toString())
+                RawField("frameDataAvailable", t.frameDataAvailable.toString())
+                RawField("cpuUtilPercent", t.cpuUtilPercent?.toString())
+                RawField("gpuUtilPercent", t.gpuUtilPercent?.toString())
+                RawField("ramUsedBytes", t.ramUsedBytes?.toString())
+                RawField("ramTotalBytes", t.ramTotalBytes?.toString())
+                RawField("batteryPercent", t.batteryPercent?.toString())
+                RawField("batteryTempC", t.batteryTempC?.toString())
+                RawField("thermalSeverity", t.thermalSeverity?.toString())
+                RawField("refreshRateHz", t.refreshRateHz?.toString())
+                RawField("pingMs", t.pingMs?.toString())
+                RawField("storageIoBytesPerSec", t.storageIoBytesPerSec?.toString())
+            }
+        }
+
         Spacer(modifier = Modifier.height(14.dp))
         Text(
             text = "PeakRide never shows a performance score without measured session data, and never " +
@@ -272,6 +300,26 @@ fun PerformanceScreen(modifier: Modifier = Modifier) {
             color = PeakTokens.Color.TextMuted,
             fontSize = 10.sp,
             lineHeight = 15.sp
+        )
+    }
+}
+
+@Composable
+private fun RawField(name: String, value: String?) {
+    androidx.compose.foundation.layout.Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = name,
+            color = PeakTokens.Color.TextMuted,
+            fontSize = 10.sp,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = value ?: "null",
+            color = if (value != null) PeakTokens.Color.TextPrimary else PeakTokens.Color.TextMuted,
+            fontSize = 10.sp
         )
     }
 }

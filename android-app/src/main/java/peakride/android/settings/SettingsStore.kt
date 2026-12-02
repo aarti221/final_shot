@@ -41,6 +41,19 @@ object SettingsStore {
     }
 
     fun all(context: Context): Map<String, *> = prefs(context).all
+
+    /**
+     * Clears every stored preference except the first-run marker, so a reset does not replay
+     * onboarding. Returns the number of keys that were removed.
+     */
+    fun clearAll(context: Context): Int {
+        val prefs = prefs(context)
+        val keys = prefs.all.keys.filter { it != "onboarding.complete" }
+        val editor = prefs.edit()
+        keys.forEach { editor.remove(it) }
+        editor.apply()
+        return keys.size
+    }
 }
 
 /** A persisted boolean setting, usable with `by` delegation in a Composable. */

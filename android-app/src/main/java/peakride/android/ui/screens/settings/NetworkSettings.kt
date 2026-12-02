@@ -53,6 +53,9 @@ fun NetworkSettings(modifier: Modifier = Modifier) {
     var monitoring by rememberSetting("network.monitoring", true)
     var alerts by rememberSetting("network.alerts", true)
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        GlassPreferenceNotice(
+            text = "Ping and jitter are measured from real samples. Alerts and connection actions are not implemented, so these switches only store your choice."
+        )
         SettingRow("Network Monitoring", "Ping, jitter, packet loss, stability", monitoring) { monitoring = it }
         SettingRow("Gaming Network Alerts", "Ping spike / loss alerts", alerts) { alerts = it }
         Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))

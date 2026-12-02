@@ -1,6 +1,7 @@
 package peakride.android.ui.screens.settings
 
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -10,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import peakride.android.ui.glass.GlassCard
@@ -73,6 +75,41 @@ fun GlassSettingNote(
             color = PeakTokens.Color.TextSecondary,
             fontSize = 11.sp,
             lineHeight = 16.sp
+        )
+    }
+}
+
+/**
+ * Honest disclosure for preference modules whose backend does not exist in this build.
+ *
+ * The switches on the screen below still persist (that part is real), but nothing reads them
+ * yet, so claiming an effect would be a fake feature. This strip states exactly that.
+ */
+@Composable
+fun GlassPreferenceNotice(
+    text: String,
+    modifier: Modifier = Modifier
+) {
+    GlassCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = 10.dp),
+        spec = GlassSpec(depth = GlassDepth.FLAT, glow = 0.06f, cornerRadius = 14f),
+        contentPadding = PaddingValues(horizontal = 13.dp, vertical = 10.dp)
+    ) {
+        Text(
+            text = "SAVED ONLY",
+            color = PeakTokens.Color.Warning,
+            fontSize = 8.sp,
+            letterSpacing = 1.2.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(3.dp))
+        Text(
+            text = text,
+            color = PeakTokens.Color.TextSecondary,
+            fontSize = 10.sp,
+            lineHeight = 15.sp
         )
     }
 }

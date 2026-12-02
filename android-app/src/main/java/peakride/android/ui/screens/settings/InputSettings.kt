@@ -1,57 +1,210 @@
 package peakride.android.ui.screens.settings
 
+import android.content.Context
+import android.hardware.input.InputManager
+import android.view.InputDevice
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import peakride.android.ui.tokens.PeakTokens
-import peakride.android.ui.tokens.PeakTokens.Color
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Circle
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import peakride.android.ui.glass.EmptyState
+import peakride.android.ui.glass.GlassDepth
+import peakride.android.ui.glass.GlassSection
+import peakride.android.ui.glass.GlassSpec
+import peakride.android.ui.glass.PeakGlassSurface
+import peakride.android.ui.tokens.PeakTokens
 
+private data class InputPeripheral(
+    val id: Int,
+    val name: String,
+    val kinds: List<String>,
+    val gameController: Boolean
+)
+
+/**
+ * Input devices. PeakRide reads the real [InputManager] device list; mapping and sensitivity
+ * controls are not implemented in this build, and the screen says so instead of showing controls
+ * that would do nothing.
+ */
 @Composable
 fun InputSettings(modifier: Modifier = Modifier) {
-    Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
-        Text("INPUT", style = MaterialTheme.typography.headlineSmall.copy(color = Color.AccentPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
-        Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
-        Text("Controller mapping · Keyboard → Touch · Mouse → Touch · Sensitivity · Per-game profiles", style = MaterialTheme.typography.bodyMedium.copy(color = Color.TextPrimary))
-        Spacer(modifier = Modifier.height(PeakTokens.Spacing.Lg))
-        Text("Only implements features allowed by platform permissions/APIs.", style = MaterialTheme.typography.bodySmall.copy(color = Color.TextSecondary))
+    val context = LocalContext.current
+    val devices = remember(context) { readInputDevices(context) }
+    val controllers = devices.filter { it.gameController }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 20.dp)
+    ) {
+        if (devices.isEmpty()) {
+            EmptyState(
+                title = "NO INPUT DEVICES",
+                message = "Android reported no input devices. That usually means the input service " +
+                    "is unavailable in this environment."
+            )
+            return@Column
+        }
+
+        GlassSection(
+            title = "Connected",
+            subtitle = if (controllers.isEmpty()) {
+                "No game controller attached"
+            } else {
+                "${controllers.size} controller${if (controllers.size == 1) "" else "s"} attached"
+            }
+        ) {
+            devices.forEachIndexed { index, device ->
+                PeripheralCard(device)
+                if (index != devices.lastIndex) Spacer(modifier = Modifier.height(8.dp))
+            }
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        GlassSection(title = "Not available in this build", subtitle = "Stated plainly instead of faked") {
+            PeakGlassSurface(
+                modifier = Modifier.fillMaxWidth(),
+                spec = GlassSpec(depth = GlassDepth.RAISED, glow = 0.10f, cornerRadius = 16f),
+                shape = RoundedCornerShape(16.dp),
+                contentPadding = PaddingValues(15.dp)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.Build,
+                            contentDescription = null,
+                            tint = PeakTokens.Color.Warning,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Spacer(modifier = Modifier.size(9.dp))
+                        Text(
+                            text = "Controller remapping is not implemented",
+                            color = PeakTokens.Color.TextPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Gamepad-to-touch mapping, dead-zone tuning and per-game sensitivity " +
+                            "need an accessibility service or root-level injection. PeakRide does not " +
+                            "show controls for behaviour it cannot deliver.",
+                        color = PeakTokens.Color.TextSecondary,
+                        fontSize = 11.sp,
+                        lineHeight = 16.sp
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+        Text(
+            text = "This list is refreshed each time the screen opens.",
+            color = PeakTokens.Color.TextMuted,
+            fontSize = 10.sp,
+            lineHeight = 15.sp
+        )
     }
+}
+
+@Composable
+private fun PeripheralCard(device: InputPeripheral) {
+    val accent = if (device.gameController) PeakTokens.Color.Success else PeakTokens.Color.TextSecondary
+    PeakGlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        spec = GlassSpec(depth = GlassDepth.RAISED, glow = 0.10f, cornerRadius = 15f),
+        shape = RoundedCornerShape(15.dp),
+        contentPadding = PaddingValues(13.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Filled.Gamepad,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(17.dp)
+                )
+                Spacer(modifier = Modifier.size(9.dp))
+                Text(
+                    text = device.name,
+                    color = PeakTokens.Color.TextPrimary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .background(accent, CircleShape)
+                )
+                Spacer(modifier = Modifier.size(5.dp))
+                Text(
+                    text = if (device.gameController) "CONTROLLER" else "INPUT",
+                    color = accent,
+                    fontSize = 8.sp,
+                    letterSpacing = 0.8.sp
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = device.kinds.joinToString(" · ") + "  ·  id ${device.id}",
+                color = PeakTokens.Color.TextMuted,
+                fontSize = 9.sp,
+                lineHeight = 14.sp
+            )
+        }
+    }
+}
+
+private fun readInputDevices(context: Context): List<InputPeripheral> {
+    return runCatching {
+        val manager = context.getSystemService(InputManager::class.java) ?: return emptyList()
+        manager.inputDeviceIds
+            .mapNotNull { id -> runCatching { InputDevice.getDevice(id) }.getOrNull() }
+            .filter { it.id != 0 }
+            .map { device ->
+                val sources = device.sources
+                val kinds = buildList {
+                    if (sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD) add("Gamepad")
+                    if (sources and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK) add("Joystick")
+                    if (sources and InputDevice.SOURCE_KEYBOARD == InputDevice.SOURCE_KEYBOARD) add("Keyboard")
+                    if (sources and InputDevice.SOURCE_MOUSE == InputDevice.SOURCE_MOUSE) add("Mouse")
+                    if (sources and InputDevice.SOURCE_TOUCHSCREEN == InputDevice.SOURCE_TOUCHSCREEN) add("Touch")
+                    if (sources and InputDevice.SOURCE_DPAD == InputDevice.SOURCE_DPAD) add("D-pad")
+                }
+                InputPeripheral(
+                    id = device.id,
+                    name = device.name ?: "Unnamed device",
+                    kinds = if (kinds.isEmpty()) listOf("Unknown source") else kinds,
+                    gameController = device.sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD ||
+                        device.sources and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK
+                )
+            }
+    }.getOrDefault(emptyList())
 }

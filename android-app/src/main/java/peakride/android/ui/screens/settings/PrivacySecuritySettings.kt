@@ -54,6 +54,9 @@ fun PrivacySecuritySettings(modifier: Modifier = Modifier) {
     var anon by rememberSetting("privacysecurity.anon", true)
     var cloud by rememberSetting("privacysecurity.cloud", false)
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        GlassPreferenceNotice(
+            text = "PeakRide has no crash reporting and no upload path in this build. These switches are stored; there is nothing to report."
+        )
         SettingRow("Crash Reports", "Local; optional upload with consent", crash) { crash = it }
         SettingRow("Anonymous Diagnostics", "Local by default", anon) { anon = it }
         SettingRow("Cloud Sync", "Off by default; optional future", cloud) { cloud = it }
