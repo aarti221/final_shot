@@ -367,7 +367,7 @@ private fun StepPermissions() {
     Spacer(modifier = Modifier.height(14.dp))
     PermissionNote("Usage access", "Detects which game is in the foreground.")
     PermissionNote("Overlay", "Shows the in-game HUD you configure.")
-    PermissionNote("Shizuku", "Real frame-time samples and allowlisted shell actions.")
+    PermissionNote("Shizuku", "Real frame-time samples via a read-only diagnostic; no performance control.")
     PermissionNote("Root", "Optional; never used to disable thermal protection.")
 }
 

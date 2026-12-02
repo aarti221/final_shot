@@ -106,9 +106,10 @@ fun PermissionCenter(modifier: Modifier = Modifier) {
                     Text(
                         text = if (ShizukuManager.isAvailable) {
                             "Shizuku granted${if (ShizukuManager.isRoot) " (root)" else " (shell)"}. " +
-                                "Real frame data and allowlisted shell actions are enabled."
+                                "Real frame data is readable through a read-only diagnostic, and no " +
+                                "performance control action is enabled by Shizuku."
                         } else {
-                            "Grant Shizuku to enable real frame-time telemetry and allowlisted shell actions. " +
+                            "Grant Shizuku to read real frame-time telemetry through a read-only diagnostic. " +
                                 "PeakRide works without it."
                         },
                         color = PeakTokens.Color.TextSecondary,
