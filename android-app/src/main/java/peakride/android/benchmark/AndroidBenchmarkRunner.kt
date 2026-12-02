@@ -26,8 +26,8 @@ class AndroidBenchmarkRunner(
         targetFps: Int = 60
     ): BenchmarkResult = withContext(Dispatchers.Default) {
         val startMs = System.currentTimeMillis()
-        val startSnap = telemetryCollector.collect()
-        val startTemp = startSnap.batteryTempCelsius
+        val startSnap = telemetryCollector.snapshot(context)
+        val startTemp = startSnap.batteryTempC?.toFloat() ?: 0f
 
         val (cpuScore, _) = BenchmarkEngine.runCpuCalibration()
         val (memScore, _) = BenchmarkEngine.runMemoryCalibration()
@@ -40,8 +40,8 @@ class AndroidBenchmarkRunner(
             75
         }
 
-        val endSnap = telemetryCollector.collect()
-        val peakTemp = max(startTemp, endSnap.batteryTempCelsius)
+        val endSnap = telemetryCollector.snapshot(context)
+        val peakTemp = max(startTemp, endSnap.batteryTempC?.toFloat() ?: 0f)
         val durationMs = max(1L, System.currentTimeMillis() - startMs)
 
         BenchmarkEngine.computeResult(

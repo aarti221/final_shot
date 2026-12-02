@@ -183,28 +183,29 @@ private fun PeripheralCard(device: InputPeripheral) {
 }
 
 private fun readInputDevices(context: Context): List<InputPeripheral> {
-    return runCatching {
-        val manager = context.getSystemService(InputManager::class.java) ?: return emptyList()
-        manager.inputDeviceIds
-            .mapNotNull { id -> runCatching { InputDevice.getDevice(id) }.getOrNull() }
-            .filter { it.id != 0 }
-            .map { device ->
-                val sources = device.sources
-                val kinds = buildList {
-                    if (sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD) add("Gamepad")
-                    if (sources and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK) add("Joystick")
-                    if (sources and InputDevice.SOURCE_KEYBOARD == InputDevice.SOURCE_KEYBOARD) add("Keyboard")
-                    if (sources and InputDevice.SOURCE_MOUSE == InputDevice.SOURCE_MOUSE) add("Mouse")
-                    if (sources and InputDevice.SOURCE_TOUCHSCREEN == InputDevice.SOURCE_TOUCHSCREEN) add("Touch")
-                    if (sources and InputDevice.SOURCE_DPAD == InputDevice.SOURCE_DPAD) add("D-pad")
-                }
-                InputPeripheral(
-                    id = device.id,
-                    name = device.name ?: "Unnamed device",
-                    kinds = if (kinds.isEmpty()) listOf("Unknown source") else kinds,
-                    gameController = device.sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD ||
-                        device.sources and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK
-                )
-            }
-    }.getOrDefault(emptyList())
+    val manager = context.getSystemService(InputManager::class.java) ?: return emptyList()
+    val devices = mutableListOf<InputPeripheral>()
+    for (id in manager.inputDeviceIds) {
+        val device = runCatching { InputDevice.getDevice(id) }.getOrNull() ?: continue
+        if (device.id == 0) continue
+        val sources = device.sources
+        val kinds = buildList {
+            if (sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD) add("Gamepad")
+            if (sources and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK) add("Joystick")
+            if (sources and InputDevice.SOURCE_KEYBOARD == InputDevice.SOURCE_KEYBOARD) add("Keyboard")
+            if (sources and InputDevice.SOURCE_MOUSE == InputDevice.SOURCE_MOUSE) add("Mouse")
+            if (sources and InputDevice.SOURCE_TOUCHSCREEN == InputDevice.SOURCE_TOUCHSCREEN) add("Touch")
+            if (sources and InputDevice.SOURCE_DPAD == InputDevice.SOURCE_DPAD) add("D-pad")
+        }
+        devices.add(
+            InputPeripheral(
+                id = device.id,
+                name = device.name ?: "Unnamed device",
+                kinds = if (kinds.isEmpty()) listOf("Unknown source") else kinds,
+                gameController = device.sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD ||
+                    device.sources and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK
+            )
+        )
+    }
+    return devices
 }
